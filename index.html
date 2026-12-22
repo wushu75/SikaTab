@@ -23,13 +23,19 @@
 /* =====================================================================
    SETTINGS, PART 2 OF 2: CONTACT AND DEMO LINKS
    Leave a value as '' until you have the real one. Empty values show no
-   link. While all three contact values are empty, the pilot section says
-   that contact details still need to be added.
+   link.
    ===================================================================== */
+
+/* YOUR WHATSAPP NUMBER: enter it between the quotes, here and nowhere else.
+   Use international digits only: no plus sign, spaces or brackets, and no
+   leading local zero. For a Ghana number, type the country code 233 and then
+   the number without its first 0.
+   While this is empty, the pilot buttons go to the pilot section instead. */
+const PILOT_WHATSAPP_NUMBER = '';
+
 const SIKATAB_CONFIG = {
-  pilotUrl: '',        // Full https:// address of your real sign-up form
+  pilotUrl: '',        // Full https:// address of your real contact page
   contactEmail: '',    // Your real email address
-  whatsappNumber: '',  // Country code first, digits only: 233 then the number without its first 0
   demoUrl: 'https://wushu75.github.io/SikaTab/Prototype/index.html'          // Address of the published prototype. A data warning appears with the link
 };
 </script>
@@ -182,8 +188,8 @@ const SIKATAB_CONFIG = {
   .box .btn-line { border-color: var(--green); color: var(--green-text); }
   .box .btn-line:hover { background: var(--green-tint); }
   .dark .box :focus-visible { outline-color: var(--forest); }
-  .need { border: 2px dashed var(--clay); }
-  .need h3 { display: flex; gap: 10px; align-items: center; color: var(--clay-text); }
+  .box .fine { margin-top: 16px; font-size: 1rem; line-height: 1.5; color: var(--muted); }
+  footer .consent { max-width: 76ch; }
   footer { background: var(--night); color: var(--pale); padding: 36px var(--side) max(36px, env(safe-area-inset-bottom)); display: grid; gap: 20px; font-size: 1rem; }
   footer .brand { color: var(--cream); }
   footer .what { max-width: 46ch; margin-top: 4px; }
@@ -194,6 +200,7 @@ const SIKATAB_CONFIG = {
   .warn a { color: #fff; font-weight: 700; }
 
   @media (max-width: 420px) { .cta .btn { width: 100%; } }
+  @media (max-width: 350px) { header { column-gap: 4px; } header .btn { padding-inline: 9px; font-size: .875rem; } }
   @media (min-width: 620px) and (max-width: 919px) {
     .steps li { grid-template-columns: 1fr 1fr; gap: 28px; align-items: center; }
     .cols { grid-template-columns: 1fr 1fr; }
@@ -217,7 +224,7 @@ const SIKATAB_CONFIG = {
     .pilot .in { grid-template-columns: 1.15fr 1fr; gap: 64px; }
     .box { padding: 34px 32px; }
     footer { grid-template-columns: 1fr auto; align-items: center; }
-    .warn { grid-column: 1 / -1; }
+    .warn, footer .consent { grid-column: 1 / -1; }
   }
   @media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
   @media (forced-colors: active) { .btn, .tag { border: 2px solid; } }
@@ -249,7 +256,7 @@ const SIKATAB_CONFIG = {
       <li><a href="#faq">FAQ</a></li>
     </ul>
   </nav>
-  <a class="btn btn-gold" href="#pilot">Join the pilot</a>
+  <a class="btn btn-gold" href="#pilot" data-pilot>Ask about the pilot</a>
 </header>
 
 <main id="main" tabindex="-1">
@@ -258,9 +265,10 @@ const SIKATAB_CONFIG = {
       <h1 id="h-hero">Customer credit, clear at a glance.</h1>
       <p>SikaTab is a simple customer credit book being built for small shops in Ghana. It helps you keep credit sales and payments organised, without needing a full POS system.</p>
       <div class="cta">
-        <a class="btn btn-gold" href="#pilot">Join the Ghana pilot</a>
+        <a class="btn btn-gold" href="#pilot" data-pilot="Message us on WhatsApp">Ask about the pilot</a>
         <a class="btn btn-line" href="#how">See how it works</a>
       </div>
+      <p class="stage" data-wa-note hidden>By messaging us, you agree that we may reply about SikaTab. Please don’t send customer names, phone numbers, debt amounts, or shop records.</p>
       <p class="stage">Early-stage product. Not yet a launched service.</p>
     </div>
     <div class="art">
@@ -414,7 +422,7 @@ const SIKATAB_CONFIG = {
 
   <section class="band status" id="status" tabindex="-1" aria-labelledby="h-status">
     <h2 id="h-status">SikaTab is still at an early stage</h2>
-    <p class="lead">There is a working prototype, but not a launched service. The pilot is for shop owners who want to look at it early and say what would help. Please do not rely on it for your shop’s real records.</p>
+    <p class="lead">There is a working prototype, but not a launched service. A future pilot would be for shop owners who want to look at it early and say what would help. Please do not rely on it for your shop’s real records.</p>
     <div class="try" id="demoTry" hidden>
       <a class="btn" data-demo>Try the prototype</a>
       <p>Sample data only. What you type is kept unencrypted in your browser, so do not enter real customer details.</p>
@@ -469,17 +477,19 @@ const SIKATAB_CONFIG = {
     <div class="in">
       <div>
         <h2 id="h-pilot">Do you sell on credit? Help shape SikaTab.</h2>
-        <p class="lead">The Ghana pilot is for owners of small shops who keep track of customer credit and are willing to say what works and what does not.</p>
+        <p class="lead">We would like to hear from owners of small shops in Ghana who keep track of customer credit. This is a conversation for research and a possible future pilot. It is not an account sign-up, and it does not guarantee a place.</p>
       </div>
-      <!-- Filled in from SIKATAB_CONFIG at the top of this file -->
+      <!-- Filled in from the settings at the top of this file -->
       <div class="box" id="contact" hidden>
         <h3>Ask about the pilot</h3>
-        <p>Tell us where your shop is and how you keep credit records today. Please leave out your customers’ details.</p>
+        <p>Tell us where your shop is and how you keep credit records today. SikaTab is a prototype and is not ready for real customer records.</p>
         <div id="contactLinks"></div>
+        <p class="fine">By messaging us, you agree that we may reply about SikaTab. Please don’t send customer names, phone numbers, debt amounts, or shop records.</p>
       </div>
-      <div class="box need" id="contactMissing" hidden>
-        <h3><svg class="i" aria-hidden="true"><use href="#i-alert"/></svg>Contact details needed</h3>
-        <p>There is no way to join the pilot from this page yet. The site owner needs to add a real sign-up link, email address or WhatsApp number before publishing.</p>
+      <div class="box" id="contactMissing" hidden>
+        <h3>Ask about the pilot</h3>
+        <p>WhatsApp pilot contact details will be added soon.</p>
+        <p>SikaTab is a prototype and is not ready for real customer records.</p>
       </div>
       <noscript><div class="box"><p>Please turn on JavaScript to see the pilot contact details.</p></div></noscript>
     </div>
@@ -491,13 +501,14 @@ const SIKATAB_CONFIG = {
     <a class="brand" href="#main"><svg aria-hidden="true"><use href="#logo"/></svg>SikaTab</a>
     <p class="what">A customer credit book in development for small shops in Ghana.</p>
   </div>
-  <div class="links" id="footLinks"><a href="#pilot">Join the Ghana pilot</a></div>
+  <div class="links" id="footLinks"><a href="#pilot" data-pilot="Message us on WhatsApp">Ask about the pilot</a></div>
+  <p class="consent" data-wa-note hidden>By messaging us, you agree that we may reply about SikaTab. Please don’t send customer names, phone numbers, debt amounts, or shop records.</p>
   <p class="warn" id="demoNote" hidden><svg class="i" aria-hidden="true"><use href="#i-alert"/></svg><span><a data-demo>Open the prototype demo</a>. It uses sample data and keeps what you type unencrypted in your browser. Do not enter real customer details.</span></p>
 </footer>
 
 <script>
 {
-  // Turns SIKATAB_CONFIG into links. A missing or malformed value never becomes a link.
+  // Turns the settings at the top of this file into links. A missing or malformed value never becomes a link.
   const value = key => String(SIKATAB_CONFIG[key] || '').trim();
   const reject = (key, why) => { console.warn(`SIKATAB_CONFIG.${key} was ignored: ${why}`); return ''; };
 
@@ -515,28 +526,48 @@ const SIKATAB_CONFIG = {
     return !text || /^[^\s@?&]+@[^\s@?&]+\.[^\s@?&]+$/.test(text) ? text : reject('contactEmail', 'this is not a valid email address');
   };
   const whatsapp = () => {
-    const text = value('whatsappNumber');
-    if (!text) return '';
-    const digits = text.replace(/[\s()+-]/g, '');
-    return /^[1-9]\d{9,14}$/.test(digits) ? digits : reject('whatsappNumber', 'start with the country code, for example 233, and leave out the first 0');
+    const digits = String(PILOT_WHATSAPP_NUMBER).trim();
+    // International format never has a 0 straight after Ghana's 233
+    if (!digits || /^(?!2330)[1-9]\d{9,14}$/.test(digits)) return digits;
+    console.warn('PILOT_WHATSAPP_NUMBER was ignored: use digits only, starting with the country code (233 for Ghana), without the local first 0');
+    return '';
   };
+  const PILOT_MESSAGE = 'Hi, I’m interested in talking about the SikaTab pilot. My town/area is: [please add]. My shop type is: [please add]. I currently track customer credit using: [please add].';
 
   const form = webAddress('pilotUrl'), mail = email(), phone = whatsapp();
+  const whatsappUrl = phone && `https://wa.me/${phone}?text=${encodeURIComponent(PILOT_MESSAGE)}`;
   const demo = webAddress('demoUrl', location.href);  // may also be a path on the same site
 
   const contacts = [
-    form && { text: 'Join the Ghana pilot', short: 'Pilot sign-up', href: form },
-    phone && { text: 'Message us on WhatsApp', short: 'WhatsApp', href: `https://wa.me/${phone}?text=${encodeURIComponent('Hello, I would like to ask about the SikaTab pilot.')}` },
+    phone && { text: 'Message us on WhatsApp', href: whatsappUrl, newTab: true },
+    form && { text: 'Ask about the pilot', short: 'Pilot questions', href: form },
     mail && { text: `Email ${mail}`, short: mail, href: `mailto:${mail}?subject=${encodeURIComponent('SikaTab Ghana pilot')}` }
   ].filter(Boolean);
 
   const link = (href, text, className = '') => Object.assign(document.createElement('a'), { href, textContent: text, className });
+  const openInNewTab = a => {
+    a.target = '_blank';
+    a.rel = 'noopener noreferrer';
+    a.setAttribute('aria-label', `${a.textContent} (opens in a new tab)`);
+  };
 
   contacts.forEach((c, n) => {
-    document.getElementById('contactLinks').append(link(c.href, c.text, `btn ${n ? 'btn-line' : 'btn-gold'}`));
-    document.getElementById('footLinks').append(link(c.href, c.short));
+    const button = link(c.href, c.text, `btn ${n ? 'btn-line' : 'btn-gold'}`);
+    if (c.newTab) openInNewTab(button);
+    document.getElementById('contactLinks').append(button);
+    if (c.short) document.getElementById('footLinks').append(link(c.href, c.short));
   });
   document.getElementById(contacts.length ? 'contact' : 'contactMissing').hidden = false;
+
+  // Header, hero and footer buttons: WhatsApp when there is a number, otherwise the pilot section
+  if (whatsappUrl) {
+    document.querySelectorAll('[data-pilot]').forEach(a => {
+      a.href = whatsappUrl;
+      if (a.dataset.pilot) a.textContent = a.dataset.pilot;
+      openInNewTab(a);
+    });
+    document.querySelectorAll('[data-wa-note]').forEach(p => { p.hidden = false; });
+  }
 
   if (demo) {
     document.querySelectorAll('[data-demo]').forEach(a => { a.href = demo; });
