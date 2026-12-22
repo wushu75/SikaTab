@@ -9,20 +9,15 @@
 
 <!-- =====================================================================
      SETTINGS, PART 1 OF 2: YOUR WEB ADDRESS
-     Social apps and search engines read these tags directly from the file,
-     so they cannot come from the script below. When you have a real domain:
-       1. Replace https://YOUR-DOMAIN with it in all three tags.
-       2. Delete the "START" and "END" lines to switch the tags on.
-     Upload og-image.png next to this file.
+     If the site moves, change the address in all three tags.
+     og-image.png must be uploaded next to this file.
      ===================================================================== -->
-<!-- START
-<link rel="canonical" href="https://YOUR-DOMAIN/">
-<meta property="og:url" content="https://YOUR-DOMAIN/">
-<meta property="og:image" content="https://YOUR-DOMAIN/og-image.png">
+<link rel="canonical" href="https://wushu75.github.io/SikaTab/">
+<meta property="og:url" content="https://wushu75.github.io/SikaTab/">
+<meta property="og:image" content="https://wushu75.github.io/SikaTab/og-image.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="Customer credit, clear at a glance. An open credit book on the counter of a small provisions shop.">
-END -->
 
 <script>
 /* =====================================================================
@@ -35,7 +30,7 @@ const SIKATAB_CONFIG = {
   pilotUrl: '',        // Full https:// address of your real sign-up form
   contactEmail: '',    // Your real email address
   whatsappNumber: '',  // Country code first, digits only: 233 then the number without its first 0
-  demoUrl: ''          // Address of the published prototype. A data warning appears with the link
+  demoUrl: 'https://wushu75.github.io/SikaTab/Prototype/index.html'          // Address of the published prototype. A data warning appears with the link
 };
 </script>
 
@@ -156,6 +151,10 @@ const SIKATAB_CONFIG = {
   /* ---------- Status ---------- */
   .status { background: var(--gold); color: #142B26; }
   .status .lead { color: inherit; }
+  .try { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; margin-top: 24px; }
+  .try .btn { background: var(--forest); color: #fff; }
+  .try .btn:hover { background: var(--night); }
+  .try p { flex: 1 1 260px; max-width: 52ch; line-height: 1.45; }
   .cols { margin-top: 36px; display: grid; gap: 32px; }
   .cols ul { margin-top: 14px; border-top: 2px solid #142B26; }
   .cols li { display: flex; gap: 12px; padding: 12px 0; border-bottom: 1px solid #A97D26; line-height: 1.45; }
@@ -416,6 +415,10 @@ const SIKATAB_CONFIG = {
   <section class="band status" id="status" tabindex="-1" aria-labelledby="h-status">
     <h2 id="h-status">SikaTab is still at an early stage</h2>
     <p class="lead">There is a working prototype, but not a launched service. The pilot is for shop owners who want to look at it early and say what would help. Please do not rely on it for your shop’s real records.</p>
+    <div class="try" id="demoTry" hidden>
+      <a class="btn" data-demo>Try the prototype</a>
+      <p>Sample data only. What you type is kept unencrypted in your browser, so do not enter real customer details.</p>
+    </div>
     <div class="cols">
       <div>
         <h3>In the prototype today</h3>
@@ -489,7 +492,7 @@ const SIKATAB_CONFIG = {
     <p class="what">A customer credit book in development for small shops in Ghana.</p>
   </div>
   <div class="links" id="footLinks"><a href="#pilot">Join the Ghana pilot</a></div>
-  <p class="warn" id="demoNote" hidden><svg class="i" aria-hidden="true"><use href="#i-alert"/></svg><span><a id="demoLink">Open the prototype demo</a>. It uses sample data and keeps what you type unencrypted in your browser. Do not enter real customer details.</span></p>
+  <p class="warn" id="demoNote" hidden><svg class="i" aria-hidden="true"><use href="#i-alert"/></svg><span><a data-demo>Open the prototype demo</a>. It uses sample data and keeps what you type unencrypted in your browser. Do not enter real customer details.</span></p>
 </footer>
 
 <script>
@@ -536,7 +539,8 @@ const SIKATAB_CONFIG = {
   document.getElementById(contacts.length ? 'contact' : 'contactMissing').hidden = false;
 
   if (demo) {
-    document.getElementById('demoLink').href = demo;
+    document.querySelectorAll('[data-demo]').forEach(a => { a.href = demo; });
+    document.getElementById('demoTry').hidden = false;
     document.getElementById('demoNote').hidden = false;
   }
 }
