@@ -1,0 +1,1331 @@
+<!DOCTYPE html>
+<html lang="en-GH">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#153F36">
+<meta name="description" content="SikaTab prototype: a customer credit ledger for small shops. Sample data only.">
+<title>SikaTab prototype</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23153F36'/%3E%3Cpath d='M8 9h16M8 15h10' stroke='%23F6F3E8' stroke-width='3' stroke-linecap='round'/%3E%3Cpath d='M8 21h16M8 25h16' stroke='%23D7A644' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E">
+<style>
+  :root {
+    color-scheme: light;
+    --forest: #153F36;
+    --green: #2F7A62;
+    --cream: #F6F3E8;
+    --gold: #D7A644;
+    --clay: #C9654B;
+    --ink: #1F2B29;
+
+    /* Tints and shades of the brand colours, dark enough for small text */
+    --paper: #FFFEFA;
+    --rule: #DFDAC8;
+    --field-line: #7F8A80;
+    --muted: #55625E;
+    --clay-text: #93391F;
+    --clay-tint: #FAE8E1;
+    --gold-text: #6E4C0B;
+    --gold-tint: #FaF0D6;
+    --green-text: #20604B;
+    --green-tint: #E2F0E9;
+    --grey-tint: #ECEADF;
+
+    --gutter: 16px;
+    --nav-h: 68px;
+    --radius: 14px;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    background: var(--cream);
+    color: var(--ink);
+    font: 400 1rem/1.5 system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", "Helvetica Neue", Arial, sans-serif;
+    min-height: 100vh;
+    min-height: 100dvh;
+    overflow-x: clip;
+  }
+  .side { display: none; }
+  h1, h2, h3, p, ul, ol, dl, dd, fieldset { margin: 0; padding: 0; }
+  ul, ol { list-style: none; }
+  fieldset { border: 0; min-width: 0; }
+  legend { padding: 0; }
+  h1 { font-size: 1.625rem; line-height: 1.2; font-weight: 700; letter-spacing: -0.015em; text-wrap: balance; overflow-wrap: anywhere; }
+  h2 { font-size: 1.125rem; line-height: 1.3; font-weight: 700; }
+  h1:focus, main:focus { outline: none; box-shadow: none; } /* focused by script on page change, so screen readers announce it */
+  a { color: var(--green-text); }
+  button, input, textarea { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+  svg.i { width: 1.25em; height: 1.25em; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  [hidden] { display: none !important; }
+
+  :focus-visible { outline: 3px solid var(--forest); outline-offset: 2px; box-shadow: 0 0 0 2px var(--cream); border-radius: 6px; }
+  .on-dark :focus-visible, .on-dark:focus-visible { outline-color: var(--gold); box-shadow: none; }
+
+  .sr { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .muted { color: var(--muted); }
+  .small { font-size: 0.875rem; }
+
+  .skip { position: fixed; left: 12px; top: -80px; z-index: 50; background: var(--gold); color: var(--forest); padding: 12px 18px; border-radius: 8px; font-weight: 700; }
+  .skip:focus { top: 12px; }
+
+  /* ---------- App frame ---------- */
+  .bar {
+    background: var(--forest); color: var(--cream);
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    padding: calc(10px + env(safe-area-inset-top)) var(--gutter) 10px;
+  }
+  .brand { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; color: inherit; text-decoration: none; }
+  .brand svg { width: 32px; height: 32px; flex: none; }
+  .brand b { font-size: 1.1875rem; letter-spacing: -0.01em; line-height: 1.1; display: block; }
+  .brand span span { font-size: 0.8125rem; color: #C9D8CF; display: block; line-height: 1.3; }
+  .sample { display: inline-flex; align-items: center; gap: 6px; font-size: 0.8125rem; font-weight: 600; border: 1px dashed var(--gold); color: #F3DDA8; border-radius: 6px; padding: 4px 8px; white-space: nowrap; }
+
+  .nav { position: fixed; inset: auto 0 0; z-index: 20; background: var(--paper); border-top: 1px solid var(--rule); padding-bottom: env(safe-area-inset-bottom); }
+  .nav ul { display: grid; grid-template-columns: repeat(3, 1fr); max-width: 560px; margin: auto; }
+  .nav a { min-height: var(--nav-h); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-size: 0.8125rem; font-weight: 600; color: var(--muted); text-decoration: none; border-top: 3px solid transparent; }
+  .nav a svg { width: 24px; height: 24px; }
+  .nav a[aria-current] { color: var(--forest); border-top-color: var(--gold); }
+  .nav a:focus-visible { outline-offset: -4px; }
+
+  main { max-width: 720px; margin: 0 auto; padding: 24px var(--gutter) 32px; }
+  .foot { max-width: 720px; margin: 0 auto; padding: 0 var(--gutter) calc(var(--nav-h) + 28px + env(safe-area-inset-bottom)); }
+  .foot div { border-top: 1px solid var(--rule); padding-top: 16px; display: flex; flex-wrap: wrap; gap: 8px 20px; align-items: center; justify-content: space-between; }
+  .foot p { flex: 1 1 260px; max-width: 58ch; }
+
+  .warn { background: var(--gold-tint); color: var(--gold-text); padding: 12px var(--gutter); font-size: 0.9375rem; text-align: center; }
+
+  /* ---------- Buttons ---------- */
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    min-height: 52px; padding: 10px 20px; border-radius: 10px; border: 1.5px solid transparent;
+    font-weight: 650; text-decoration: none; text-align: center; line-height: 1.25;
+    background: transparent; color: var(--forest);
+  }
+  .btn-main { background: var(--forest); color: #fff; }
+  .btn-main:hover { background: #0F3029; }
+  .btn-gold { background: var(--gold); color: #12332C; }
+  .btn-gold:hover { background: #E2B55A; }
+  .btn-line { border-color: var(--green); color: var(--green-text); background: var(--paper); }
+  .btn-line:hover { background: var(--green-tint); }
+  .on-dark .btn-line { background: transparent; border-color: #7FA698; color: var(--cream); }
+  .on-dark .btn-line:hover { background: #1F5145; }
+  .btn-text { padding-inline: 8px; color: var(--green-text); text-decoration: underline; text-underline-offset: 3px; min-height: 44px; }
+  .btn-text:hover { color: var(--forest); text-decoration-thickness: 2px; }
+  .btn-warn { background: var(--clay-text); color: #fff; }
+  .btn-warn:hover { background: #7A2D17; }
+  .btn:active { transform: translateY(1px); }
+
+  .back { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; margin: -10px 0 6px; font-weight: 600; text-decoration: none; }
+  .back:hover { text-decoration: underline; }
+  .head { margin-bottom: 20px; }
+  .head p { margin-top: 6px; color: var(--muted); max-width: 60ch; }
+
+  .sheet { background: var(--paper); border: 1px solid var(--rule); border-radius: var(--radius); }
+
+  /* A closed ledger account ends in a double rule. SikaTab uses it for final balances only. */
+  .total { display: inline-block; font-weight: 700; letter-spacing: -0.025em; line-height: 1.15; border-bottom: 5px double var(--gold); padding-bottom: 6px; max-width: 100%; }
+
+  /* ---------- Status labels ---------- */
+  .tags { display: inline-flex; flex-wrap: wrap; gap: 4px 6px; }
+  .tag { display: inline-flex; align-items: center; gap: 5px; font-size: 0.8125rem; font-weight: 650; line-height: 1.3; padding: 3px 8px 3px 6px; border-radius: 6px; white-space: nowrap; }
+  .tag svg { width: 15px; height: 15px; stroke-width: 2.4; }
+  .t-overdue { background: var(--clay-tint); color: var(--clay-text); }
+  .t-soon { background: var(--gold-tint); color: var(--gold-text); }
+  .t-later { background: var(--grey-tint); color: #44504C; }
+  .t-settled { background: var(--green-tint); color: var(--green-text); }
+
+  /* ---------- Dashboard ---------- */
+  .hero { background: var(--forest); color: var(--cream); margin: -24px calc(50% - 50vw) 0; padding: 18px calc(50vw - 50%) 28px; }
+  .hero h1 { font-size: 1rem; font-weight: 600; letter-spacing: 0; color: #D6E2DA; margin-bottom: 4px; }
+  .hero .total { font-size: clamp(2.25rem, 11.5vw, 3.375rem); color: #fff; }
+  .hero .count { color: #D6E2DA; margin-top: 10px; }
+  .strip { display: flex; gap: 3px; height: 14px; margin: 18px 0 22px; }
+  .strip i { min-width: 6px; border-radius: 3px; }
+  .strip .s-overdue { background: #DB7A60; }
+  .strip .s-soon { background: var(--gold); }
+  .strip .s-later { background: #8FB5A6; }
+  .strip .s-none { background: #2B584D; flex: 1; }
+  .hero-act { display: grid; gap: 10px; }
+
+  .split { margin: 16px 0 32px; overflow: hidden; }
+  .split li + li { border-top: 1px solid var(--rule); }
+  .split a, .split .row { display: grid; grid-template-columns: auto 1fr auto auto; gap: 12px; align-items: center; padding: 14px; min-height: 72px; color: inherit; text-decoration: none; }
+  .split a:hover { background: #F8F5EA; }
+  .split a:focus-visible, .list a:focus-visible { outline-offset: -4px; box-shadow: none; }
+  .split .dot { width: 40px; height: 40px; border-radius: 10px; display: grid; place-items: center; }
+  .split b { display: block; line-height: 1.3; }
+  .split .num { font-size: 1.125rem; font-weight: 700; }
+  .split .go { color: var(--muted); width: 20px; }
+
+  .sec { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
+  .sec p { color: var(--muted); font-size: 0.875rem; }
+
+  .list { overflow: hidden; }
+  .list > li + li { border-top: 1px solid var(--rule); }
+  .act { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 12px; padding: 14px; align-items: center; color: inherit; text-decoration: none; min-height: 68px; }
+  a.act:hover, .cust:hover { background: #F8F5EA; }
+  .act .dot { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; background: var(--grey-tint); color: #44504C; }
+  .act.pay .dot { background: var(--green-tint); color: var(--green-text); }
+  .act b, .cust b { overflow-wrap: anywhere; line-height: 1.3; }
+  .act .d { display: block; color: var(--muted); font-size: 0.875rem; line-height: 1.4; overflow-wrap: anywhere; }
+  .act .r { text-align: right; font-weight: 700; }
+  .act .r .d { font-weight: 400; }
+  .act.pay .r .amt { color: var(--green-text); }
+
+  .hist .act { gap: 0 12px; grid-template-rows: auto; }
+  .hist .dot { align-self: start; }
+  .hist .amt { font-weight: 700; text-align: right; }
+  .hist .pay .amt { color: var(--green-text); }
+  .hist .wide { grid-column: 2 / -1; }
+  .hist .run { text-align: right; align-self: end; }
+
+  .hist .dot { grid-row: 1 / span 9; }
+  .hist .tags { margin: 4px 0 2px; }
+  .hist .fix { grid-column: 2 / -1; justify-self: start; margin: 2px 0 -8px -8px; font-size: 0.9375rem; font-weight: 600; }
+  .hist .void .amt, .hist .void > b { color: var(--muted); }
+  .hist .void .amt span { text-decoration: line-through; }
+  .hist .rev .dot, .list .rev .dot { background: var(--gold-tint); color: var(--gold-text); }
+  .t-void { background: var(--grey-tint); color: #44504C; }
+  .t-moved { background: var(--gold-tint); color: var(--gold-text); }
+
+  /* ---------- Credit book ---------- */
+  .find { position: relative; margin-bottom: 14px; }
+  .find svg { position: absolute; left: 14px; bottom: 16px; color: var(--muted); pointer-events: none; }
+  .find input { padding-left: 44px; }
+  .filters { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 14px; }
+  .filters button { min-height: 58px; padding: 6px 2px; border: 1.5px solid var(--rule); background: var(--paper); border-radius: 10px; font-size: 0.875rem; font-weight: 600; line-height: 1.25; color: #44504C; }
+  .filters button b { display: block; font-size: 1.0625rem; color: var(--ink); }
+  .filters button:hover { border-color: var(--green); }
+  .filters button[aria-pressed="true"] { background: var(--forest); border-color: var(--forest); color: #fff; }
+  .filters button[aria-pressed="true"] b { color: #fff; }
+  .result { color: var(--muted); font-size: 0.875rem; margin-bottom: 8px; }
+  .colhead { display: none; }
+  .cust { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; padding: 14px; color: inherit; text-decoration: none; min-height: 76px; align-items: center; }
+  .cust .bal { text-align: right; font-weight: 700; font-size: 1.0625rem; }
+  .cust .due { color: var(--muted); font-size: 0.875rem; }
+  .cust .tags { justify-content: flex-end; }
+
+  .empty { padding: 36px 20px; text-align: center; }
+  .empty svg { width: 36px; height: 36px; color: var(--green); stroke-width: 1.6; }
+  .empty h2 { margin: 8px 0 4px; }
+  .empty p { color: var(--muted); max-width: 40ch; margin: 0 auto 16px; }
+
+  /* ---------- Forms ---------- */
+  form { display: grid; gap: 20px; }
+  .f label, .f legend { display: block; font-weight: 650; margin-bottom: 6px; }
+  .f label span { font-weight: 400; color: var(--muted); }
+  input, textarea { width: 100%; min-height: 52px; padding: 12px 14px; background: #fff; border: 1.5px solid var(--field-line); border-radius: 10px; font-size: 1.0625rem; appearance: none; -webkit-appearance: none; }
+  input[type="date"] { text-align: left; }
+  input::-webkit-date-and-time-value { text-align: left; }
+  textarea { resize: vertical; line-height: 1.5; display: block; }
+  input:focus-visible, textarea:focus-visible { outline-offset: 0; border-radius: 10px; }
+  [aria-invalid="true"] { border-color: var(--clay-text); background: #FFF9F6; }
+  .money { position: relative; }
+  .money > span { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); font-weight: 650; color: var(--muted); }
+  .money input { padding-left: 58px; font-variant-numeric: tabular-nums; }
+  .hint { color: var(--muted); font-size: 0.9375rem; margin-top: 6px; }
+  .hint:empty { display: none; }
+  .err { color: var(--clay-text); font-weight: 600; font-size: 0.9375rem; margin-top: 6px; display: flex; gap: 6px; align-items: flex-start; }
+  .err:empty { display: none; }
+  .err svg { margin-top: 2px; width: 18px; height: 18px; }
+  .alert { background: var(--clay-tint); color: var(--clay-text); border-radius: 10px; padding: 12px 14px; font-weight: 600; }
+  .alert:empty { display: none; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+  .chip { min-height: 44px; padding: 8px 14px; border-radius: 10px; border: 1.5px solid var(--green); color: var(--green-text); background: var(--paper); font-size: 0.9375rem; font-weight: 600; }
+  .chip:hover { background: var(--green-tint); }
+  .pad { padding: 18px 16px; }
+  .acts { display: flex; flex-wrap: wrap; gap: 10px; }
+  .acts .btn { flex: 1 1 200px; }
+  .note { display: flex; gap: 10px; background: var(--gold-tint); color: var(--gold-text); border-radius: 10px; padding: 12px 14px; font-size: 0.9375rem; }
+  .note svg { margin-top: 2px; }
+  .demo-link { margin-bottom: 20px; }
+  .demo-link .btn { width: 100%; }
+  .step { display: grid; gap: 14px; margin-bottom: 20px; }
+
+  .picks { display: grid; gap: 8px; }
+  .pick { display: grid !important; grid-template-columns: 24px minmax(0, 1fr); gap: 0 12px; align-items: start; margin: 0 !important; padding: 12px 14px; background: #fff; border: 1.5px solid var(--field-line); border-radius: 10px; cursor: pointer; font-weight: 400 !important; }
+  .pick:hover { background: #F8F5EA; }
+  .pick:has(input:checked) { border-color: var(--forest); background: var(--green-tint); box-shadow: inset 0 0 0 1px var(--forest); }
+  .pick:has(input:focus-visible) { outline: 3px solid var(--forest); outline-offset: 2px; }
+  .pick input { appearance: auto; -webkit-appearance: auto; accent-color: var(--forest); width: 22px; height: 22px; min-height: 0; margin: 1px 0 0; padding: 0; outline: none; box-shadow: none; }
+  .f .pick span { font-weight: 400; color: var(--ink); min-width: 0; overflow-wrap: anywhere; }
+  .pick b, .pick small { display: block; }
+  .f .pick small { font-size: 0.875rem; color: var(--muted); line-height: 1.45; }
+  fieldset[aria-invalid="true"] { background: none; }
+  fieldset[aria-invalid="true"] .pick { border-color: var(--clay-text); }
+
+  /* ---------- Customer ---------- */
+  .account { margin-bottom: 28px; }
+  .account .lbl { color: var(--muted); font-weight: 600; }
+  .account .total { font-size: clamp(2rem, 9.5vw, 2.75rem); color: var(--forest); }
+  .account .facts { margin: 14px 0 18px; display: grid; gap: 6px; }
+  .account .acts { display: grid; gap: 10px; }
+  .person { display: grid; gap: 6px; margin-bottom: 18px; justify-items: start; }
+
+  /* ---------- Dialogs and messages ---------- */
+  dialog { border: 0; border-radius: 18px; padding: 22px 18px; width: min(460px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); overflow: auto; background: var(--paper); color: var(--ink); box-shadow: 0 20px 60px rgb(10 30 25 / .35); }
+  dialog::backdrop { background: rgb(13 36 31 / .6); }
+  dialog h2 { font-size: 1.3125rem; margin-bottom: 6px; }
+  dialog p.muted { margin-bottom: 18px; }
+  dialog .stack { display: grid; gap: 10px; }
+
+  .toast { position: fixed; z-index: 30; left: var(--gutter); right: var(--gutter); bottom: calc(var(--nav-h) + 14px + env(safe-area-inset-bottom)); margin: auto; max-width: 480px; pointer-events: none; }
+  .toast div { display: flex; gap: 10px; align-items: flex-start; background: #0E2D27; color: #fff; border-left: 5px solid var(--gold); border-radius: 10px; padding: 14px; box-shadow: 0 8px 28px rgb(10 30 25 / .35); font-weight: 550; overflow-wrap: anywhere; }
+  .toast div.bad { background: #7A2D17; border-left-color: #F2B7A5; }
+  .toast svg { margin-top: 2px; }
+
+  /* ---------- Tablet ---------- */
+  @media (min-width: 600px) {
+    :root { --gutter: 28px; }
+    .hero-act { grid-template-columns: 1fr 1fr; }
+    .account .acts { grid-template-columns: 1fr 1fr; }
+    .account .acts .btn-main { grid-column: 1 / -1; }
+    .pad { padding: 24px; }
+    dialog { padding: 28px; }
+    .two { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; align-items: start; }
+    .split a, .split .row, .act, .cust { padding-inline: 18px; }
+  }
+  @media (max-width: 599px) {
+    .two { display: grid; gap: 20px; }
+    .foot .btn-text { margin-left: -8px; }
+  }
+  @media (max-width: 379px) {
+    .split .go { display: none; }
+    .split a, .split .row { grid-template-columns: auto 1fr auto; }
+  }
+
+  /* ---------- Desktop ---------- */
+  @media (min-width: 960px) {
+    :root { --gutter: 40px; }
+    body { padding-left: 248px; }
+    .side { display: block; position: fixed; inset: 0 auto 0 0; width: 248px; background: var(--forest); }
+    .bar { position: fixed; top: 0; left: 0; width: 248px; z-index: 2; flex-direction: column; align-items: flex-start; padding: 24px 20px 16px; }
+    .nav { inset: 138px auto auto 0; width: 248px; background: transparent; border: 0; padding: 0 12px; }
+    .nav ul { display: grid; grid-template-columns: 1fr; gap: 4px; }
+    .nav a { flex-direction: row; justify-content: flex-start; gap: 12px; min-height: 50px; padding: 0 14px; font-size: 1rem; color: #D6E2DA; border-top: 0; border-radius: 10px; }
+    .nav a:hover { background: #1F5145; }
+    .nav a[aria-current] { background: var(--cream); color: var(--forest); }
+    .nav a:focus-visible { outline-color: var(--gold); outline-offset: 2px; box-shadow: none; }
+    main { max-width: 1080px; margin: 0; padding-top: 36px; }
+    .foot { max-width: 1080px; margin: 0; padding-bottom: 32px; }
+    h1 { font-size: 2rem; }
+    .narrow { max-width: 680px; }
+
+    .dash { display: grid; grid-template-columns: 1.15fr 1fr; gap: 20px; margin-bottom: 36px; }
+    .hero { margin: 0; border-radius: 18px; padding: 28px; }
+    .hero .total { font-size: 3.25rem; }
+    .hero-act { grid-template-columns: 1fr 1.2fr; }
+    .hero-act .btn { padding-inline: 10px; }
+    .split { margin: 0; display: grid; }
+    .split li { display: grid; }
+
+    .colhead, .cust { grid-template-columns: minmax(0, 1.5fr) 1.1fr 1.3fr 130px; gap: 16px; }
+    .colhead { display: grid; padding: 12px 18px; border-bottom: 1px solid var(--rule); color: var(--muted); font-size: 0.875rem; font-weight: 600; }
+    .colhead span:last-child { text-align: right; }
+    .cust { min-height: 64px; }
+    .cust .due { order: 1; font-size: 1rem; }
+    .cust .tags { order: 2; justify-content: flex-start; }
+    .cust .bal { order: 3; }
+    .filters { max-width: 520px; }
+
+    .detail { display: grid; grid-template-columns: 340px minmax(0, 1fr); gap: 32px; align-items: start; }
+    .account .acts { grid-template-columns: 1fr; }
+    .toast { left: calc(248px + var(--gutter)); right: auto; bottom: 28px; margin: 0; width: 460px; }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .toast div { animation: rise .22s ease-out; }
+    @keyframes rise { from { transform: translateY(12px); opacity: 0; } }
+  }
+  @media (forced-colors: active) {
+    .tag, .filters button[aria-pressed="true"], .nav a[aria-current] { border: 2px solid CanvasText; }
+  }
+</style>
+</head>
+<body>
+<a class="skip" href="#main" id="skip">Skip to main content</a>
+
+<!-- Icon set, referenced with <use> -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z"/></symbol>
+  <symbol id="i-book" viewBox="0 0 24 24"><path d="M6 3h12a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zM9 3v18M12.500 8H16M12.500 12H16"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v6M12 16.500v.01"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+  <symbol id="i-cal" viewBox="0 0 24 24"><path d="M5 5h14a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zM4 10h16M8 3v4M16 3v4"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 12.500l2.700 2.700L16 9.500"/></symbol>
+  <symbol id="i-next" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
+  <symbol id="i-sale" viewBox="0 0 24 24"><path d="M5 9h14l-1 11H6zM9 9V7a3 3 0 0 1 6 0v2"/></symbol>
+  <symbol id="i-cash" viewBox="0 0 24 24"><path d="M3 7h18v10H3z"/><circle cx="12" cy="12" r="2.500"/></symbol>
+  <symbol id="i-msg" viewBox="0 0 24 24"><path d="M4 5h16v11H10l-4 4v-4H4zM8 9h8M8 12h5"/></symbol>
+  <symbol id="i-undo" viewBox="0 0 24 24"><path d="M8 5L4 9l4 4M4 9h10a5 5 0 0 1 0 10H9"/></symbol>
+  <symbol id="i-type" viewBox="0 0 24 24"><path d="M4 20l1-4L16 5l3 3L8 19zM13 20h7"/></symbol>
+  <symbol id="i-find" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.500"/><path d="M16 16l4.500 4.500"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><path d="M9 9h11v11H9zM15 9V4H4v11h5"/></symbol>
+</svg>
+
+<div class="side" aria-hidden="true"></div>
+<header class="bar on-dark">
+  <a class="brand" href="#/">
+    <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#2F7A62"/><path d="M8 9h16M8 15h10" stroke="#F6F3E8" stroke-width="3" stroke-linecap="round"/><path d="M8 21h16M8 25h16" stroke="#D7A644" stroke-width="2" stroke-linecap="round"/></svg>
+    <span><b>SikaTab</b><span>Every balance, clear.</span></span>
+  </a>
+  <span class="sample">Sample data</span>
+</header>
+
+<nav class="nav" aria-label="Main">
+  <ul>
+    <li><a href="#/" data-nav="home"><svg class="i" aria-hidden="true"><use href="#i-home"/></svg>Home</a></li>
+    <li><a href="#/add" data-nav="add"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg>Add sale</a></li>
+    <li><a href="#/book" data-nav="book"><svg class="i" aria-hidden="true"><use href="#i-book"/></svg>Credit book</a></li>
+  </ul>
+</nav>
+
+<p class="warn" id="storageWarn" role="status" hidden></p>
+<main id="main" tabindex="-1"><noscript>SikaTab needs JavaScript to run this prototype.</noscript></main>
+
+<footer class="foot">
+  <div>
+    <p class="small muted">Prototype with made-up customers and amounts. Voice recognition and production data storage are not implemented. Anything you enter is kept unprotected in this browser, so please don’t use real customer details.</p>
+    <button class="btn btn-text" type="button" id="openReset">Reset demo data</button>
+  </div>
+</footer>
+
+<div class="toast" id="toast" role="status" aria-live="polite" aria-atomic="true"></div>
+
+<dialog id="payDialog" aria-labelledby="payTitle">
+  <h2 id="payTitle">Record payment</h2>
+  <p class="muted" id="payIntro"></p>
+  <form id="payForm" novalidate>
+    <fieldset class="f" id="paySale" role="radiogroup" aria-required="true" aria-describedby="paySale-err">
+      <legend>Which sale is this payment for?</legend>
+      <div class="picks" id="payList"></div>
+      <p class="err" id="paySale-err"></p>
+    </fieldset>
+    <div class="f">
+      <label for="payAmount">Amount paid</label>
+      <div class="money"><span aria-hidden="true">GH₵</span><input id="payAmount" inputmode="decimal" autocomplete="off" aria-describedby="payAmount-err payAfter" required></div>
+      <p class="err" id="payAmount-err"></p>
+      <p class="hint" id="payAfter" aria-live="polite"></p>
+      <div class="chips"><button class="chip" type="button" id="payFull" hidden></button></div>
+    </div>
+    <div class="acts">
+      <button class="btn btn-main" type="submit">Record payment</button>
+      <button class="btn btn-line" type="button" data-close>Cancel</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="fixDialog" aria-labelledby="fixTitle" aria-describedby="fixWhat fixHow">
+  <h2 id="fixTitle">Correct entry</h2>
+  <p id="fixWhat" style="font-weight:650;overflow-wrap:anywhere"></p>
+  <p class="muted" id="fixHow">The original stays in the history, marked as reversed, and stops counting towards the balance. A reversal can’t be undone.</p>
+  <form id="fixForm" novalidate>
+    <div class="f">
+      <label for="fixReason">Reason</label>
+      <input id="fixReason" autocomplete="off" maxlength="120" required aria-describedby="fixReason-err">
+      <p class="err" id="fixReason-err"></p>
+      <div class="chips" role="group" aria-label="Common reasons"><button class="chip" type="button" data-why="Wrong amount">Wrong amount</button><button class="chip" type="button" data-why="Wrong customer">Wrong customer</button><button class="chip" type="button" data-why="Entered twice">Entered twice</button></div>
+    </div>
+    <div class="stack">
+      <button class="btn btn-main" type="submit" value="replace" id="fixReplace"></button>
+      <button class="btn btn-line" type="submit" value="only">Reverse only</button>
+      <button class="btn btn-text" type="button" data-close>Cancel</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="resetDialog" aria-labelledby="resetTitle" aria-describedby="resetText">
+  <h2 id="resetTitle">Reset demo data?</h2>
+  <p class="muted" id="resetText">This removes every sale, payment and correction you have added in this browser. It can’t be undone.</p>
+  <div class="stack">
+    <button class="btn btn-warn" type="button" id="resetSample">Reset to sample data</button>
+    <button class="btn btn-line" type="button" id="resetEmpty">Start with an empty book</button>
+    <button class="btn btn-text" type="button" data-close>Keep my changes</button>
+  </div>
+</dialog>
+
+<script>
+(() => {
+  'use strict';
+
+  /* ===== Small helpers ===== */
+  const $ = (sel, root = document) => root.querySelector(sel);
+  const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const icon = name => `<svg class="i" aria-hidden="true"><use href="#i-${name}"/></svg>`;
+  const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+  const tidy = s => String(s ?? '').trim().replace(/\s+/g, ' ');
+  const key = s => tidy(s).toLowerCase();
+  const cap1 = t => t[0].toUpperCase() + t.slice(1);
+  const people = n => `${n} ${n === 1 ? 'customer' : 'customers'}`;
+
+  /* Money is held as whole pesewas (GH₵1.00 = 100) so sums never drift. */
+  const money = p => 'GH₵' + (p / 100).toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  const plain = p => (p / 100).toFixed(2);
+  const MAX_AMOUNT = 100000000; // GH₵1,000,000.00
+
+  function readAmount(text) {
+    const t = String(text).replace(/gh\s*[₵¢sc]|₵|\s/gi, '');
+    if (!t) return { error: 'Enter an amount.' };
+    if (/^-/.test(t)) return { error: 'Enter an amount above zero.' };
+    if (!/^(\d{1,3}(,\d{3})+|\d+)(\.\d{1,2})?$/.test(t)) return { error: 'Enter the amount in numbers, like 120 or 120.50.' };
+    const [c, p = ''] = t.replace(/,/g, '').split('.');
+    const value = Number(c) * 100 + Number(p.padEnd(2, '0'));
+    if (value <= 0) return { error: 'Enter an amount above zero.' };
+    if (value > MAX_AMOUNT) return { error: `Enter ${money(MAX_AMOUNT)} or less.` };
+    return { value };
+  }
+
+  /* Dates are local calendar days stored as YYYY-MM-DD. */
+  const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+  const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+  const iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  const toDate = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
+  const today = () => iso(new Date());
+  const addDays = (s, n) => { const d = toDate(s); d.setDate(d.getDate() + n); return iso(d); };
+  const daysUntil = s => Math.round((toDate(s) - toDate(today())) / 864e5);
+  const isDay = s => /^\d{4}-\d{2}-\d{2}$/.test(s) && iso(toDate(s)) === s;
+  const shortDay = s => { const d = toDate(s); const y = d.getFullYear() === new Date().getFullYear() ? '' : ' ' + d.getFullYear(); return `${d.getDate()} ${MONTHS[d.getMonth()].slice(0, 3)}${y}`; };
+  const longDay = s => { const d = toDate(s); return `${DAYS[d.getDay()]} ${d.getDate()} ${MONTHS[d.getMonth()]} ${d.getFullYear()}`; };
+  const pastDay = s => { const n = daysUntil(s); return n === 0 ? 'Today' : n === -1 ? 'Yesterday' : shortDay(s); };
+  const away = s => { const n = daysUntil(s); return n === 0 ? 'today' : n === 1 ? 'tomorrow' : n > 0 ? `in ${n} days` : n === -1 ? 'yesterday' : `${-n} days ago`; };
+
+  /* ===== DEMO STORAGE (localStorage) =========================================
+     There is no server. The whole ledger is one JSON value in this browser:
+
+       sikatab.demo.v2 = { version: 2, customers: [ { id, name, phone, entries: [
+         { id, type: 'sale',     amount, date, at, due, note, corrects? }
+         { id, type: 'payment',  amount, date, at, saleId, corrects? }
+         { id, type: 'payment',  amount, date, at, migrated: true,
+                                 allocations: [ { saleId, amount } ] }
+         { id, type: 'reversal', amount, date, at, reverses, reason } ] } ] }
+
+     - Entries are only ever added. A mistake is fixed by adding a reversal that
+       names the original in `reverses`. A replacement names it in `corrects`.
+     - New payments always carry the saleId the shopkeeper chose. `allocations`
+       exists only on payments carried over from version 1 (see migrateV1).
+     - amount is in pesewas, date and due are YYYY-MM-DD, at is a timestamp
+       used only to keep entries in order.
+     - Balances and statuses are never stored. They are worked out from the
+       entries each time, so they can't disagree with the history.
+     - Sample dates are set relative to the day the data is first loaded or
+       reset, so the demo always starts with a mix of statuses.
+     - localStorage is unencrypted and tied to one browser. It suits a demo,
+       not real customer records.
+     ========================================================================== */
+  const STORE_KEY = 'sikatab.demo.v2';
+  const OLD_KEY = 'sikatab.demo.v1';
+  const DAMAGED_KEY = 'sikatab.demo.damaged';
+  let canStore = true;
+  let loadNotice = ''; // shown once after the first render
+
+  function sampleData() {
+    const now = Date.now();
+    let n = 0;
+    const at = ago => now - ago * 864e5 - 6e4 * (60 - n++);
+    const sale = (ago, amount, dueIn, note) => ({ id: uid(), type: 'sale', amount: amount * 100, date: addDays(today(), -ago), due: addDays(today(), dueIn), note, at: at(ago) });
+    const paid = (ago, amount, forSale) => ({ id: uid(), type: 'payment', amount: amount * 100, date: addDays(today(), -ago), saleId: forSale.id, at: at(ago) });
+    // Fictional people. The phone numbers are placeholders, not real contacts.
+    const person = (name, phone, ...entries) => ({ id: uid(), name, phone, entries });
+    const rice = sale(12, 180, 3, 'Rice 5kg and cooking oil');
+    const cement = sale(24, 350, -6, 'Cement, 3 bags');
+    const tomato = sale(20, 150, -4, 'Tomato paste, 1 carton');
+    return { version: 2, customers: [
+      person('Ama Serwaa', '020 000 0001', rice, paid(4, 60, rice)),
+      person('Kofi Mensah', '020 000 0002', cement, paid(15, 100, cement), sale(2, 85.5, 5, 'Paint brushes and thinner')),
+      person('Abena Owusu', '', sale(1, 64, 6, 'Bread, milk and sugar')),
+      person('Yaw Boateng', '020 000 0004', sale(30, 220, -11, 'Phone charger and earpiece')),
+      person('Efua Quansah', '020 000 0005', sale(3, 410, 18, 'School bags and exercise books')),
+      person('Musah Ibrahim', '020 000 0006', tomato, paid(9, 50, tomato), paid(5, 100, tomato)),
+      person('Akosua Darko', '', sale(8, 96.5, 0, 'Soap and washing powder'))
+    ] };
+  }
+
+  // Which sales a payment counts towards.
+  const allocations = e => e.allocations || [{ saleId: e.saleId, amount: e.amount }];
+
+  function isLedger(d, version) {
+    const amountOk = n => Number.isInteger(n) && n > 0;
+    return !!d && d.version === version && Array.isArray(d.customers) && d.customers.every(c => {
+      if (!c || typeof c.id !== 'string' || typeof c.name !== 'string' || !Array.isArray(c.entries)) return false;
+      if (!c.entries.every(e => e && typeof e.id === 'string' && amountOk(e.amount) && isDay(String(e.date)))) return false;
+      const byId = new Map(c.entries.map(e => [e.id, e])), undone = new Set();
+      return c.entries.every(e => {
+        if (e.type === 'sale') return isDay(String(e.due));
+        if (e.type === 'payment') return version === 1 || (Array.isArray(e.allocations) || !e.allocations) && allocations(e).every(x => x && amountOk(x.amount) && byId.get(x.saleId)?.type === 'sale');
+        if (e.type !== 'reversal' || version === 1 || undone.has(e.reverses)) return false;
+        undone.add(e.reverses);
+        return ['sale', 'payment'].includes(byId.get(e.reverses)?.type) && typeof e.reason === 'string';
+      });
+    });
+  }
+
+  /* Version 1 did not record which sale a payment was for. It spread the total
+     paid over sales by earliest due date each time the page was drawn. This
+     writes that same result down once, so every displayed balance is unchanged,
+     and marks each payment `migrated` so the history can say it was not the
+     shopkeeper's choice. No entry is dropped or altered in any other way. */
+  function migrateV1(old) {
+    return { ...old, version: 2, customers: old.customers.map(c => {
+      const sales = c.entries.filter(e => e.type === 'sale').sort((a, b) => a.due.localeCompare(b.due) || a.at - b.at)
+        .map(s => ({ saleId: s.id, left: s.amount }));
+      const split = new Map();
+      c.entries.filter(e => e.type === 'payment').sort((a, b) => a.at - b.at).forEach(p => {
+        let rest = p.amount;
+        const parts = [];
+        for (const s of sales) {
+          const used = Math.min(rest, s.left);
+          if (used) { s.left -= used; rest -= used; parts.push({ saleId: s.saleId, amount: used }); }
+        }
+        split.set(p.id, parts);
+      });
+      return { ...c, entries: c.entries.map(e => e.type === 'payment' ? { ...e, migrated: true, allocations: split.get(e.id) } : e) };
+    }) };
+  }
+
+  /* Read the saved ledger: version 2 if present, otherwise migrate version 1.
+     The version 1 value is left in place as a backup until the demo is reset.
+     Data that can't be read is copied aside before the samples replace it. */
+  function load() {
+    const read = k => { try { return localStorage.getItem(k); } catch { canStore = false; return null; } };
+    const parse = (raw, version) => { try { const d = JSON.parse(raw); return isLedger(d, version) ? d : null; } catch { return null; } };
+    const raw = read(STORE_KEY), oldRaw = raw ? null : read(OLD_KEY);
+    if (raw) { const d = parse(raw, 2); if (d) return d; }
+    if (oldRaw) {
+      const d = parse(oldRaw, 1);
+      if (d) {
+        const moved = migrateV1(d);
+        save(moved);
+        loadNotice = 'Your saved demo data was updated for this version. Balances have not changed.';
+        return moved;
+      }
+    }
+    if (raw || oldRaw) {
+      try { localStorage.setItem(DAMAGED_KEY, raw || oldRaw); } catch { /* nowhere to keep it */ }
+      loadNotice = 'Your saved demo data could not be read, so the sample data was loaded.';
+    }
+    const fresh = sampleData();
+    save(fresh);
+    return fresh;
+  }
+
+  // Write the whole ledger. If the browser refuses, carry on in memory and say so.
+  function save(data) {
+    try { localStorage.setItem(STORE_KEY, JSON.stringify(data)); canStore = true; }
+    catch { canStore = false; }
+    const w = $('#storageWarn');
+    w.hidden = canStore;
+    w.textContent = canStore ? '' : 'This browser is blocking storage. You can try the demo, but changes will be lost when you refresh.';
+  }
+
+  let state = load();
+
+  // Keep a second open tab in step, without wiping a form someone is filling in.
+  addEventListener('storage', e => {
+    if (e.key !== STORE_KEY && e.key !== null) return;
+    state = load();
+    if (['home', 'book', 'customer'].includes(route().page) && !$('dialog[open]')) render(false);
+  });
+
+  /* ===== Ledger rules ===== */
+  const SOON_DAYS = 7;
+  const STATUS = {
+    overdue: { label: 'Overdue', icon: 'alert' },
+    soon: { label: 'Due soon', icon: 'clock' },
+    later: { label: 'Not due yet', icon: 'cal' },
+    settled: { label: 'Settled', icon: 'check' }
+  };
+  const bucket = due => { const d = daysUntil(due); return d < 0 ? 'overdue' : d <= SOON_DAYS ? 'soon' : 'later'; };
+  const RANK = { overdue: 0, soon: 1, later: 2, settled: 3 };
+
+  /* Work out one customer's position from the active ledger. Reversals and the
+     entries they reverse are left out, and each payment counts only towards the
+     sale it is linked to. Every screen gets its figures from here. */
+  function account(c) {
+    const reversedBy = new Map(c.entries.filter(e => e.type === 'reversal').map(e => [e.reverses, e]));
+    const active = c.entries.filter(e => e.type !== 'reversal' && !reversedBy.has(e.id));
+    const sales = active.filter(e => e.type === 'sale').sort((a, b) => a.due.localeCompare(b.due) || a.at - b.at);
+    const left = Object.fromEntries(sales.map(s => [s.id, s.amount]));
+    const paidOn = new Set(); // sales with an active payment
+    for (const p of active) {
+      if (p.type !== 'payment') continue;
+      for (const x of allocations(p)) { left[x.saleId] -= x.amount; paidOn.add(x.saleId); }
+    }
+    const sums = { overdue: 0, soon: 0, later: 0 };
+    const unpaid = sales.filter(s => left[s.id] > 0);
+    let balance = 0;
+    for (const s of unpaid) {
+      balance += left[s.id];
+      sums[bucket(s.due)] += left[s.id];
+    }
+    const next = unpaid[0]?.due ?? null;
+    const status = !balance ? 'settled' : sums.overdue ? 'overdue' : sums.soon ? 'soon' : 'later';
+    // A customer can have one sale overdue and another due soon, so show both.
+    const tags = status === 'overdue' && sums.soon ? ['overdue', 'soon'] : [status];
+    return { balance, left, unpaid, paidOn, reversedBy, sums, next, status, tags };
+  }
+
+  const findById = id => state.customers.find(c => c.id === id);
+  const findByName = name => state.customers.find(c => key(c.name) === key(name));
+  const inOrder = c => [...c.entries].sort((a, b) => a.at - b.at);
+  const tagHtml = list => `<span class="tags">${list.map(s => `<span class="tag t-${s}">${icon(STATUS[s].icon)}${STATUS[s].label}</span>`).join('')}</span>`;
+  const dueText = a => !a.next ? 'Nothing due' : daysUntil(a.next) < 0 ? `Was due ${shortDay(a.next)}` : daysUntil(a.next) === 0 ? 'Due today' : `Due ${shortDay(a.next)}`;
+
+  // Sales are numbered per customer in the order they were made. Entries are never
+  // removed, so a number always means the same sale.
+  const saleNo = (c, id) => inOrder(c).filter(e => e.type === 'sale').findIndex(e => e.id === id) + 1;
+  const saleName = (c, id) => { const s = c.entries.find(e => e.id === id); return `sale ${saleNo(c, id)}${s.note ? ` (${s.note})` : ''}`; };
+  const entryName = (c, e) => e.type === 'sale' ? `sale ${saleNo(c, e.id)}` : 'payment';
+  const findEntry = id => { for (const c of state.customers) { const e = c.entries.find(x => x.id === id); if (e) return { c, e }; } return null; };
+  const replacementOf = id => { for (const c of state.customers) { const e = c.entries.find(x => x.corrects === id); if (e) return { c, e }; } return null; };
+
+  // The only way anything enters the ledger: added at the end, never edited.
+  function append(c, entry) {
+    const last = Math.max(0, ...c.entries.map(e => e.at || 0));
+    const e = Object.freeze({ id: uid(), date: today(), at: Math.max(Date.now(), last + 1), ...entry });
+    c.entries.push(e);
+    save(state);
+    return e;
+  }
+
+  function addSale({ name, phone, amount, due, note, corrects }) {
+    let c = findByName(name);
+    if (!c) { c = { id: uid(), name: tidy(name), phone: '', entries: [] }; state.customers.push(c); }
+    if (phone) c.phone = phone;
+    append(c, { type: 'sale', amount, due, note, ...(corrects && { corrects }) });
+    return c;
+  }
+
+  // Why an entry can't be reversed, or '' if it can.
+  function reverseBlock(c, e) {
+    const a = account(c);
+    if (!e || e.type === 'reversal') return 'This entry can’t be reversed.';
+    if (a.reversedBy.has(e.id)) return 'This entry has already been reversed.';
+    if (e.type === 'sale' && a.paidOn.has(e.id)) return 'Correct the payments on this sale first.';
+    return '';
+  }
+  function reverseEntry(c, e, reason) {
+    const blocked = reverseBlock(c, e) || (tidy(reason) ? '' : 'Enter a reason.');
+    if (blocked) return { error: blocked };
+    return { entry: append(c, { type: 'reversal', amount: e.amount, reverses: e.id, reason: tidy(reason) }) };
+  }
+
+  /* ===== Messages ===== */
+  let toastTimer, toastAt = 0;
+  function toast(text, bad = false) {
+    const el = $('#toast');
+    clearTimeout(toastTimer);
+    toastAt = Date.now();
+    el.innerHTML = '';
+    // A short gap makes screen readers announce a repeated message.
+    setTimeout(() => { el.innerHTML = `<div class="${bad ? 'bad' : ''}">${icon(bad ? 'alert' : 'check')}<span>${esc(text)}</span></div>`; }, 40);
+    toastTimer = setTimeout(() => { el.innerHTML = ''; }, 7000);
+  }
+
+  function setError(input, message) {
+    $('#' + input.id + '-err').innerHTML = message ? icon('alert') + `<span>${esc(message)}</span>` : '';
+    if (message) input.setAttribute('aria-invalid', 'true'); else input.removeAttribute('aria-invalid');
+  }
+
+  /* ===== Routing (hash based, so it works from a plain file) ===== */
+  function route() {
+    const [path, query = ''] = location.hash.replace(/^#\/?/, '').split('?');
+    const [page, id, sub] = path.split('/');
+    const q = new URLSearchParams(query);
+    if (!page) return { page: 'home', q };
+    if (page === 'customer' && id) return { page: sub === 'reminder' ? 'reminder' : 'customer', id, q };
+    return { page: page === 'voice' ? 'quick' : ['book', 'add', 'quick'].includes(page) ? page : 'missing', q };
+  }
+
+  const view = $('#main');
+  const pages = { home, book, add, quick, customer, reminder, missing };
+
+  function render(moveFocus = true) {
+    const r = route();
+    const title = pages[r.page](r);
+    document.title = `${title} | SikaTab prototype`;
+    const current = { home: 'home', add: 'add', quick: 'add' }[r.page] || (r.page === 'missing' ? '' : 'book');
+    $$('[data-nav]').forEach(a => a.dataset.nav === current ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
+    if (moveFocus) {
+      scrollTo(0, 0);
+      const h = $('h1', view);
+      if (h) { h.tabIndex = -1; h.focus({ preventScroll: true }); }
+    }
+  }
+  const go = hash => { if (location.hash === hash) render(); else location.hash = hash; };
+
+  /* ===== 1. Dashboard ===== */
+  function home() {
+    const accounts = state.customers.map(account);
+    const sum = k => accounts.reduce((t, a) => t + a.sums[k], 0);
+    const count = k => accounts.filter(a => a.sums[k]).length;
+    const total = accounts.reduce((t, a) => t + a.balance, 0);
+    const owing = accounts.filter(a => a.balance).length;
+    const segs = ['overdue', 'soon', 'later'].filter(k => sum(k));
+
+    const line = (k, label, sub, href) => {
+      const inner = `<span class="dot t-${k}">${icon(STATUS[k].icon)}</span><span><b>${label}</b><span class="small muted">${sub}</span></span><span class="num">${money(sum(k))}</span>`;
+      return `<li>${href ? `<a href="${href}">${inner}<span class="go">${icon('next')}</span></a>` : `<div class="row">${inner}<span class="go"></span></div>`}</li>`;
+    };
+
+    const recent = state.customers.flatMap(c => c.entries.map(e => ({ c, e }))).sort((a, b) => b.e.at - a.e.at).slice(0, 6);
+
+    view.innerHTML = `
+      <div class="dash">
+        <section class="hero on-dark" aria-labelledby="owed">
+          <h1 id="owed">Total owed to you</h1>
+          <p class="total num">${money(total)}</p>
+          <p class="count">${owing ? `From ${people(owing)}` : 'No one owes you right now'}</p>
+          <div class="strip" aria-hidden="true">${segs.length ? segs.map(k => `<i class="s-${k}" style="flex:${sum(k)} 1 0"></i>`).join('') : '<i class="s-none"></i>'}</div>
+          <div class="hero-act">
+            <a class="btn btn-gold" href="#/add">${icon('plus')}Add credit sale</a>
+            <a class="btn btn-line" href="#/quick">${icon('type')}Quick entry</a>
+          </div>
+        </section>
+        <section aria-label="What is due" style="display:grid">
+          <ul class="split sheet">
+            ${line('overdue', 'Overdue', people(count('overdue')), '#/book?show=overdue')}
+            ${line('soon', 'Due soon', `Next ${SOON_DAYS} days, ${people(count('soon'))}`, '#/book?show=soon')}
+            ${line('later', 'Not due yet', people(count('later')))}
+          </ul>
+        </section>
+      </div>
+      <section aria-labelledby="recent">
+        <div class="sec"><h2 id="recent">Recent credit activity</h2><a class="btn-text btn" href="#/book">Credit book</a></div>
+        ${recent.length ? `<ul class="list sheet">${recent.map(({ c, e }) => {
+          const pay = e.type === 'payment', rev = e.type === 'reversal';
+          const undone = account(c).reversedBy.has(e.id);
+          const was = rev && c.entries.find(x => x.id === e.reverses);
+          const minus = pay || (rev && was.type === 'sale');
+          const what = rev ? `Reversed ${entryName(c, was)}: ${e.reason}` : (pay ? `Payment for ${allocations(e).map(x => `sale ${saleNo(c, x.saleId)}`).join(' and ')}` : e.note || 'Credit sale') + (undone ? ' (reversed)' : '');
+          return `<li><a class="act ${pay ? 'pay' : ''} ${rev ? 'rev' : ''}" href="#/customer/${esc(c.id)}">
+            <span class="dot">${icon(rev ? 'undo' : pay ? 'cash' : 'sale')}</span>
+            <span><b>${esc(c.name)}</b><span class="d">${esc(what)}</span></span>
+            <span class="r"><span class="num amt">${minus ? '−' : '+'}${money(e.amount)}</span><span class="d">${rev ? 'Reversal' : pay ? 'Paid' : 'Credit'} ${pastDay(e.date).replace(/^[TY]/, x => x.toLowerCase())}</span></span></a></li>`;
+        }).join('')}</ul>` : `<div class="empty sheet">${icon('book')}<h2>No activity yet</h2><p>Credit sales and payments will show here as you record them.</p><a class="btn btn-main" href="#/add">Add credit sale</a></div>`}
+      </section>`;
+    return 'Home';
+  }
+
+  /* ===== 2. Credit book ===== */
+  let bookSearch = '';
+  function book(r) {
+    const all = state.customers.map(c => ({ c, a: account(c) }))
+      .sort((x, y) => RANK[x.a.status] - RANK[y.a.status] || (x.a.next || '').localeCompare(y.a.next || '') || x.c.name.localeCompare(y.c.name));
+    const tests = { all: () => true, soon: a => a.sums.soon > 0, overdue: a => a.sums.overdue > 0, settled: a => a.status === 'settled' };
+    const names = { all: 'All', soon: 'Due soon', overdue: 'Overdue', settled: 'Settled' };
+    let show = tests[r.q.get('show')] ? r.q.get('show') : 'all';
+
+    view.innerHTML = `
+      <div class="head"><h1>Credit book</h1></div>
+      ${all.length ? `
+      <div class="f find"><label for="search">Search by customer</label>${icon('find')}<input id="search" type="search" autocomplete="off" placeholder="Name or phone" value="${esc(bookSearch)}"></div>
+      <div class="filters" role="group" aria-label="Show customers">
+        ${Object.keys(tests).map(k => `<button type="button" data-show="${k}"><b class="num">${all.filter(x => tests[k](x.a)).length}</b>${names[k]}</button>`).join('')}
+      </div>
+      <p class="result" id="result" role="status"></p>
+      <div id="rows"></div>` : `<div class="empty sheet">${icon('book')}<h2>Your credit book is empty</h2><p>Add a credit sale and the customer will appear here with their balance and due date.</p><a class="btn btn-main" href="#/add">Add credit sale</a></div>`}`;
+    if (!all.length) return 'Credit book';
+
+    // Redraw only the list, so the search box keeps focus while typing.
+    const draw = () => {
+      $$('[data-show]', view).forEach(b => b.setAttribute('aria-pressed', b.dataset.show === show));
+      const q = key(bookSearch), digits = q.replace(/\D/g, '');
+      const hits = all.filter(({ c, a }) => tests[show](a) && (!q || key(c.name).includes(q) || (digits.length > 2 && (c.phone || '').replace(/\D/g, '').includes(digits))));
+      const worth = hits.reduce((t, { a }) => t + (show === 'all' ? a.balance : a.sums[show] || 0), 0);
+      $('#result').textContent = !hits.length ? 'No customers shown' : `${people(hits.length)}` + (show === 'settled' ? ', nothing owed' : `, ${money(worth)} ${{ all: 'owed', soon: 'due in the next 7 days', overdue: 'overdue' }[show]}`);
+      $('#rows').innerHTML = hits.length ? `<div class="sheet list"><div class="colhead" aria-hidden="true"><span>Customer</span><span>Next due date</span><span>Status</span><span>Balance</span></div>
+        <ul class="list">${hits.map(({ c, a }) => `<li><a class="cust" href="#/customer/${esc(c.id)}"><b>${esc(c.name)}</b><span class="bal num"><span class="sr">Balance </span>${money(a.balance)}</span><span class="due">${dueText(a)}</span>${tagHtml(a.tags)}</a></li>`).join('')}</ul></div>`
+        : `<div class="empty sheet">${icon('find')}<h2>${q ? `No match for “${esc(tidy(bookSearch))}”` : { soon: 'Nothing due in the next 7 days', overdue: 'Nothing is overdue', settled: 'No settled accounts yet' }[show]}</h2>
+          <p>${q ? (show === 'all' ? 'Check the spelling or clear the search.' : `Only “${names[show]}” customers are being searched.`) : 'Customers will show here when their status changes.'}</p>
+          <button type="button" class="btn btn-line" id="clearBook">Show all customers</button></div>`;
+      $('#clearBook')?.addEventListener('click', () => { bookSearch = $('#search').value = ''; setShow('all'); $('#search').focus(); });
+    };
+    const setShow = k => { show = k; history.replaceState(null, '', k === 'all' ? '#/book' : `#/book?show=${k}`); draw(); };
+    $('#search').addEventListener('input', e => { bookSearch = e.target.value; draw(); });
+    $$('[data-show]', view).forEach(b => b.addEventListener('click', () => setShow(b.dataset.show)));
+    draw();
+    return 'Credit book';
+  }
+
+  /* ===== Sale fields, shared by the add form and quick entry ===== */
+  const saleFields = (v = {}) => `
+    <div class="alert" id="formAlert" role="alert"></div>
+    <div class="f"><label for="name">Customer name</label>
+      <input id="name" autocomplete="off" autocapitalize="words" maxlength="60" required aria-describedby="name-err name-hint" value="${esc(v.name)}">
+      <p class="err" id="name-err"></p><div id="name-hint" aria-live="polite"></div></div>
+    <div class="f"><label for="phone">Phone number <span>(optional)</span></label>
+      <input id="phone" type="tel" inputmode="tel" autocomplete="off" maxlength="20" aria-describedby="phone-err" value="${esc(v.phone)}">
+      <p class="err" id="phone-err"></p></div>
+    <div class="two">
+      <div class="f"><label for="amount">Amount</label>
+        <div class="money"><span aria-hidden="true">GH₵</span><input id="amount" inputmode="decimal" autocomplete="off" required aria-label="Amount in Ghana cedis" aria-describedby="amount-err" value="${esc(v.amount)}"></div>
+        <p class="err" id="amount-err"></p></div>
+      <div class="f"><label for="due">Due date</label>
+        <input id="due" type="date" required aria-describedby="due-err due-hint" value="${esc(v.due)}">
+        <p class="err" id="due-err"></p><p class="hint" id="due-hint" aria-live="polite"></p>
+        <div class="chips" role="group" aria-label="Quick due dates">${[[7, '1 week'], [14, '2 weeks'], [30, '30 days']].map(([n, t]) => `<button class="chip" type="button" data-days="${n}">${t}</button>`).join('')}</div></div>
+    </div>
+    <div class="f"><label for="note">Short note <span>(optional)</span></label>
+      <input id="note" autocomplete="off" maxlength="80" placeholder="What did they take?" value="${esc(v.note)}"></div>`;
+
+  function wireSaleForm(form, done, { corrects, hold } = {}) {
+    const el = id => $('#' + id, form);
+    const nameHint = () => {
+      const typed = key(el('name').value), box = el('name-hint'), same = findByName(typed);
+      if (same) {
+        const phone = tidy(el('phone').value);
+        const swap = phone && same.phone && phone !== same.phone ? ` Their phone number will change from ${esc(same.phone)}.` : '';
+        box.innerHTML = `<p class="hint">Already in your book, owing ${money(account(same).balance)}. This sale will be added.${swap}</p>`;
+        return;
+      }
+      const near = typed.length > 1 ? state.customers.filter(c => key(c.name).split(' ').some(w => w.startsWith(typed))).slice(0, 3) : [];
+      box.innerHTML = near.length ? `<p class="hint">Already in your book? Tap the name, or carry on to add someone new.</p><div class="chips">${near.map(c => `<button class="chip" type="button" data-pick="${esc(c.id)}">${esc(c.name)}</button>`).join('')}</div>` : '';
+    };
+    const dueHint = () => {
+      const d = el('due').value;
+      el('due-hint').textContent = !isDay(d) ? '' : `${longDay(d)}, ${away(d)}.` + (daysUntil(d) < 0 ? ' This will be saved as overdue.' : '');
+    };
+    const checks = {
+      name: v => tidy(v) ? '' : 'Enter the customer’s name.',
+      phone: v => !tidy(v) || (/^\+?[\d\s()-]+$/.test(tidy(v)) && v.replace(/\D/g, '').length >= 9 && v.replace(/\D/g, '').length <= 15) ? '' : 'Check the number, or leave it blank.',
+      amount: v => readAmount(v).error || '',
+      due: v => el('due').validity.badInput ? 'Enter a full date.' : !v ? 'Choose a due date.' : !isDay(v) || Math.abs(daysUntil(v)) > 1830 ? 'Choose a date within 5 years of today.' : ''
+    };
+    form.addEventListener('input', e => {
+      if (e.target.id === 'name' || e.target.id === 'phone') nameHint();
+      if (e.target.id === 'due') dueHint();
+      if (checks[e.target.id] && e.target.hasAttribute('aria-invalid')) setError(e.target, checks[e.target.id](e.target.value));
+      if (!$('[aria-invalid]', form)) $('#formAlert').textContent = '';
+    });
+    form.addEventListener('click', e => {
+      const pick = e.target.closest('[data-pick]'), days = e.target.closest('[data-days]');
+      if (pick) {
+        const c = findById(pick.dataset.pick);
+        el('name').value = c.name;
+        if (!el('phone').value) el('phone').value = c.phone || '';
+        setError(el('name'), ''); nameHint(); el('name').focus();
+      }
+      if (days) { el('due').value = addDays(today(), +days.dataset.days); setError(el('due'), ''); dueHint(); }
+    });
+    form.addEventListener('submit', e => {
+      e.preventDefault();
+      let bad = [];
+      for (const id in checks) { const m = checks[id](el(id).value); setError(el(id), m); if (m) bad.push(id); }
+      $('#formAlert').textContent = bad.length ? `Not saved yet. Fix ${bad.length === 1 ? 'the field' : `the ${bad.length} fields`} marked below.` : '';
+      if (bad.length) return el(bad[0]).focus();
+      if (hold?.()) return;
+      const amount = readAmount(el('amount').value).value;
+      const c = addSale({ name: el('name').value, phone: tidy(el('phone').value), amount, due: el('due').value, note: tidy(el('note').value), corrects });
+      done(c, amount);
+    });
+    nameHint(); dueHint();
+    return { nameHint, dueHint };
+  }
+
+  const saleSaved = (c, amount) => {
+    go(`#/customer/${c.id}`);
+    toast(`${money(amount)} credit sale ${canStore ? 'saved' : 'added'}. ${c.name} now owes ${money(account(c).balance)}.`);
+  };
+
+  /* ===== 3. Add credit sale, also used to enter the replacement for a reversed sale ===== */
+  function add(r) {
+    const was = findEntry(r.q.get('corrects'));
+    const fix = was && was.e.type === 'sale' && account(was.c).reversedBy.has(was.e.id) && !replacementOf(was.e.id) ? was : null;
+    const c = fix ? fix.c : findById(r.q.get('for'));
+    const values = fix ? { name: c.name, phone: c.phone, amount: plain(fix.e.amount), due: fix.e.due, note: fix.e.note } : c ? { name: c.name, phone: c.phone } : {};
+    const title = fix ? 'Enter corrected sale' : 'Add credit sale';
+    view.innerHTML = `<div class="narrow">
+      <div class="head"><h1>${title}</h1><p>${fix ? 'Change what was wrong, then save.' : 'Record what a customer took and when they will pay.'}</p></div>
+      ${fix ? `<p class="note demo-link">${icon('undo')}<span>${esc(c.name)}’s sale ${saleNo(c, fix.e.id)} for ${money(fix.e.amount)} is already reversed. If you leave without saving, nothing replaces it.</span></p>` : c ? '' : `<div class="demo-link"><a class="btn btn-line" href="#/quick">${icon('type')}Quick entry, type one sentence</a></div>`}
+      <form class="sheet pad" id="saleForm" novalidate>${saleFields(values)}
+        <div class="acts"><button class="btn btn-main" type="submit">${fix ? 'Save corrected sale' : 'Save credit sale'}</button><a class="btn btn-line" href="${c ? `#/customer/${esc(c.id)}` : '#/'}">${fix ? 'Leave without replacing' : 'Cancel'}</a></div>
+      </form></div>`;
+    wireSaleForm($('#saleForm'), saleSaved, { corrects: fix?.e.id });
+    return title;
+  }
+
+  /* ===== 6. Quick entry from a typed sentence =====
+     No microphone and no speech recognition. readSentence() is a short list of
+     English patterns. It returns a value only when there is one clear reading.
+     Otherwise the value is blank and `why` says what the shopkeeper must fill in. */
+  const EXAMPLE = 'Ama owes GH₵120, due Friday';
+  const VERBS = '(?:owes|owe|took|bought|got|collected)';
+
+  function readSentence(text) {
+    const t = tidy(text);
+    const ask = { name: 'No clear customer name. Enter it here.', amount: 'No clear amount. Enter it here.', due: 'No clear due date. Choose it here.' };
+    const out = { name: '', amount: '', due: '', why: { ...ask }, stop: '' };
+    const take = (k, v) => { out[k] = v; out.why[k] = ''; };
+
+    if (/\b(paid|not|never|no longer|cancel(?:led)?|returned|refund(?:ed)?)\b|n['’]?t owe/i.test(t)) { out.stop = 'This doesn’t read like a new credit sale, so nothing was filled in.'; return out; }
+    if (/^(i|we)\b/i.test(t)) { out.stop = 'This reads like money you owe, so nothing was filled in.'; return out; }
+    if ((t.match(new RegExp(`\\b${VERBS}\\b`, 'gi')) || []).length > 1) { out.stop = 'This reads like more than one sale. Enter them one at a time.'; return out; }
+
+    // Name: one to four plain words at the start, straight before the verb.
+    const lead = t.match(new RegExp(`^(.+?)\\s+${VERBS}\\b`, 'i'));
+    const NOT_NAMES = /^(a|an|the|my|our|and|or|he|she|they|it|you|who|this|that|someone|somebody|customer|please|today|yesterday|tomorrow|now|also|just|still|has|have|maybe|record|add|sunday|monday|tuesday|wednesday|thursday|friday|saturday)$/i;
+    if (lead) {
+      const words = lead[1].split(' ');
+      if (words.length <= 4 && words.every(w => /^\p{L}[\p{L}\p{M}'’.-]*$/u.test(w) && !NOT_NAMES.test(w))) take('name', lead[1]);
+    }
+
+    // Everything after "due", "by" or "pay" is about the date.
+    const cue = t.match(/\b(?:due|by|pay|pays|paying)\b/i);
+    const body = cue ? t.slice(0, cue.index) : t;
+    const when = cue ? t.slice(cue.index + cue[0].length).toLowerCase() : '';
+
+    // Amount: exactly one figure marked as cedis, or a bare figure straight after "owes".
+    const found = [...t.matchAll(/(gh\s*[₵¢sc]|₵)?\s*(\d[\d.,]*)(\s*(?:ghana\s+)?(?:cedis?|ghs|ghc)\b)?/gi)].map(m => {
+      const start = m.index + m[0].indexOf(m[2]), figure = m[2].replace(/[.,]+$/, '');
+      const after = t.slice(m[3] ? m.index + m[0].length : start + figure.length), before = t.slice(0, m[1] ? m.index : start);
+      return { figure, after, before, marked: !!(m[1] || m[3]), inBody: start < body.length };
+    });
+    const marked = found.filter(f => f.marked), bare = found.filter(f => !f.marked && f.inBody);
+    const pick = marked.length === 1 ? marked[0] : !marked.length && bare.length === 1 && /\bowes?(?:\s+(?:me|us))?\s*$/i.test(bare[0].before) ? bare[0] : null;
+    if (marked.length > 1 || (!marked.length && bare.length > 1)) out.why.amount = 'There is more than one figure. Enter the right amount here.';
+    if (pick) {
+      const vague = /(?:about|around|roughly|approximately|maybe|nearly|almost|over|under|up to|at least|or|[-−–])\s*$/i.test(pick.before)
+        || /^\s*(?:[-−–+/\d]|(?:or|to|and)\s+(?:gh|₵|\d))/i.test(pick.after) || /^[\p{L}]/u.test(pick.after) || /pesewa/i.test(t)
+        || (!pick.marked && !/^\s*(?:$|[.,;]|(?:for|due|by|pay|pays|paying)\b)/i.test(pick.after));
+      const a = readAmount(pick.figure);
+      if (!vague && a.value) take('amount', plain(a.value));
+    }
+
+    // Due date: needs a cue word and exactly one date after it.
+    if (when) {
+      const dates = [];
+      const add = (d, why) => dates.push({ d, why });
+      const names = DAYS.map(d => d.toLowerCase()), short = MONTHS.map(m => m.slice(0, 3).toLowerCase());
+      const MON = '(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sept?(?:ember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)';
+      const calendar = (day, mon, year) => {
+        const month = short.indexOf(mon.slice(0, 3)), now = new Date().getFullYear();
+        for (const y of year ? [+year] : [now, now + 1]) {
+          const d = new Date(y, month, +day);
+          if (d.getMonth() !== month || d.getDate() !== +day) continue;
+          const n = daysUntil(iso(d));
+          if (year ? Math.abs(n) <= 1830 : n >= 0 && n <= 183) return add(iso(d));
+        }
+        add('', year ? '' : 'Which year is this date? Choose it here.');
+      };
+      let rest = when;
+      const eat = (re, fn) => { rest = rest.replace(re, (...m) => { fn(...m); return ' | '; }); };
+      eat(new RegExp(`\\b(\\d{1,2})(?:st|nd|rd|th)?(?: of)? ${MON}\\b\\.?(?:,? (\\d{4})\\b)?`, 'g'), (_, d, m, y) => calendar(d, m, y));
+      eat(new RegExp(`\\b${MON}\\.? (\\d{1,2})(?:st|nd|rd|th)?\\b(?:,? (\\d{4})\\b)?`, 'g'), (_, m, d, y) => calendar(d, m, y));
+      eat(/\bin (a|one|\d{1,3}) (day|week)s?\b/g, (_, n, unit) => add(addDays(today(), (+n || 1) * (unit === 'week' ? 7 : 1))));
+      eat(/\btoday\b/g, () => add(today()));
+      eat(/\btomorrow\b/g, () => add(addDays(today(), 1)));
+      const hasDate = dates.length > 0; // "Friday 25 December" is one date with its weekday
+      eat(new RegExp(`\\b(${names.join('|')})\\b`, 'g'), (_, day) => {
+        const ahead = (names.indexOf(day) - new Date().getDay() + 7) % 7, label = DAYS[names.indexOf(day)];
+        if (hasDate && dates.length === 1 && dates[0].d && toDate(dates[0].d).getDay() === names.indexOf(day)) return;
+        if (!ahead) add('', `Today is ${label}, so this could mean today or next week. Choose the date here.`);
+        else add(addDays(today(), ahead));
+      });
+      const unclear = /\b(next|last|after|before|until|till|every|each|or|to|about|around|maybe|between|past|ago|week|weeks|month|months|end|early|late)\b|\d/.test(rest);
+      if (dates.length > 1) out.why.due = 'There is more than one date. Choose the right one here.';
+      else if (dates.length === 1) {
+        if (dates[0].d && !unclear) take('due', dates[0].d);
+        else out.why.due = dates[0].why || 'The due date could mean more than one day. Choose it here.';
+      }
+    }
+    return out;
+  }
+
+  function quick() {
+    view.innerHTML = `<div class="narrow">
+      <a class="back" href="#/add">${icon('back')}Add credit sale</a>
+      <div class="head"><h1>Quick entry</h1><p>Type the sale in one sentence, check the draft, then confirm it.</p></div>
+      <form class="step" id="sayForm" novalidate>
+        <p class="note">${icon('alert')}<span>Text-entry demo — no microphone or speech recognition.</span></p>
+        <div class="f"><label for="said">What happened?</label>
+          <textarea id="said" rows="2" maxlength="200" enterkeyhint="done" aria-describedby="said-err said-hint" placeholder="${esc(EXAMPLE)}"></textarea>
+          <p class="err" id="said-err"></p>
+          <p class="hint" id="said-hint">Write in English: who, how much, and when it is due. For example, “${esc(EXAMPLE)}”.</p></div>
+        <div class="acts"><button class="btn btn-main" type="submit" id="readIt">Make draft</button><button class="btn btn-line" type="button" id="loadIt">Use the example</button></div>
+      </form>
+      <form class="sheet pad" id="saleForm" novalidate hidden>
+        <div><h2 id="draftHead" tabindex="-1">Check this draft</h2><p class="muted" id="draftMsg" role="status"></p></div>
+        ${saleFields()}
+        <div class="acts"><button class="btn btn-main" type="submit">Confirm and save sale</button><a class="btn btn-line" href="#/">Discard draft</a></div>
+      </form></div>`;
+    const form = $('#saleForm'), said = $('#said');
+    let readText = '', warned = false;
+
+    // If the sentence was changed after the draft was made, say so once before saving.
+    const hold = () => {
+      if (tidy(said.value) === readText || warned) return false;
+      warned = true;
+      $('#formAlert').textContent = 'Not saved yet. You changed the sentence after making this draft. Press “Update draft” to use the new sentence, or confirm again to save the draft as it is.';
+      $('#formAlert').scrollIntoView({ block: 'center' });
+      return true;
+    };
+    const hints = wireSaleForm(form, saleSaved, { hold });
+
+    const makeDraft = () => {
+      const text = tidy(said.value);
+      setError(said, text ? '' : 'Type a sentence first, or use the example.');
+      if (!text) return said.focus();
+      readText = text; warned = false;
+      const d = readSentence(text);
+      form.hidden = false;
+      $('#readIt').textContent = 'Update draft';
+      $('#formAlert').textContent = '';
+      // The phone belongs to whoever was in the last draft, so clear it too.
+      $('#phone').value = ''; setError($('#phone'), '');
+      for (const k of ['name', 'amount', 'due']) { $('#' + k).value = d[k]; setError($('#' + k), d.why[k]); }
+      hints.nameHint(); hints.dueHint();
+      const lost = [['name', 'customer name'], ['amount', 'amount'], ['due', 'due date']].filter(([k]) => !d[k]);
+      const list = lost.map(x => x[1]).join(', ').replace(/, ([^,]*)$/, ' and $1');
+      $('#draftMsg').textContent = `${d.stop ? d.stop + ' ' : ''}${lost.length ? `Fill in the ${list} below. ` : ''}Nothing is saved until you confirm.`;
+      const target = lost.length ? $('#' + lost[0][0]) : $('#draftHead');
+      target.focus({ preventScroll: true });
+      $('#draftHead').scrollIntoView({ block: 'start' });
+    };
+    $('#sayForm').addEventListener('submit', e => { e.preventDefault(); makeDraft(); });
+    said.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); makeDraft(); } });
+    said.addEventListener('input', () => { warned = false; setError(said, ''); });
+    $('#loadIt').addEventListener('click', () => { said.value = EXAMPLE; makeDraft(); });
+    return 'Quick entry';
+  }
+
+  /* ===== 4. Customer detail ===== */
+  function customer(r) {
+    const c = findById(r.id);
+    if (!c) return missing();
+    const a = account(c);
+    let run = 0;
+    const byId = new Map(c.entries.map(e => [e.id, e]));
+    // A reversal has the opposite effect of the entry it reverses.
+    const effect = e => e.type === 'sale' ? e.amount : e.type === 'payment' ? -e.amount : -effect(byId.get(e.reverses));
+    const rows = inOrder(c).map(e => { run += effect(e); return { e, run }; }).reverse();
+    const wide = t => `<span class="d wide">${esc(t)}</span>`;
+    const mark = (cls, ic, t) => `<span class="tags wide"><span class="tag ${cls}">${icon(ic)}${t}</span></span>`;
+    const elsewhere = x => x.c.id === c.id ? '' : ` for ${x.c.name}`;
+
+    const historyRow = ({ e, run }) => {
+      const pay = e.type === 'payment', rev = e.type === 'reversal', undone = a.reversedBy.get(e.id);
+      const amt = `${effect(e) < 0 ? '−' : '+'}${money(e.amount)}`;
+      const lines = [];
+      let title, last = pastDay(e.date), action = '';
+      if (rev) {
+        const was = byId.get(e.reverses);
+        title = `Reversal of ${entryName(c, was)}`;
+        lines.push(wide(`${cap1(was.type)} of ${money(was.amount)} from ${shortDay(was.date)}`), wide(`Reason: ${e.reason}`));
+      } else {
+        title = pay ? 'Payment' : `Credit sale ${saleNo(c, e.id)}`;
+        const fixes = e.corrects && findEntry(e.corrects), next = undone && replacementOf(e.id);
+        if (undone) lines.push(mark('t-void', 'undo', next ? 'Reversed and corrected' : 'Reversed'));
+        if (pay) {
+          const parts = allocations(e);
+          lines.push(...parts.map(x => wide(`${undone ? 'Was for' : 'For'} ${saleName(c, x.saleId)}${parts.length > 1 ? `, ${money(x.amount)}` : ''}`)));
+          if (e.migrated) lines.push(mark('t-moved', 'alert', 'Sale matched automatically'));
+        } else {
+          lines.push(wide(`${pastDay(e.date)}${e.note ? `, ${e.note}` : ''}`));
+          if (!undone && a.left[e.id] && a.left[e.id] < e.amount) lines.push(wide(`${money(a.left[e.id])} still to pay`));
+          last = undone ? 'Not counted' : a.left[e.id] ? `Due ${shortDay(e.due)}` : 'Paid off';
+        }
+        if (fixes) lines.push(wide(`Corrects ${entryName(fixes.c, fixes.e)}${elsewhere(fixes)}`));
+        if (next) lines.push(wide(`Replaced by ${next.e.type === 'sale' ? `sale ${saleNo(next.c, next.e.id)}` : `a ${money(next.e.amount)} payment`}${elsewhere(next)}`));
+        if (!undone) {
+          const blocked = reverseBlock(c, e);
+          action = blocked ? wide('To correct this sale, correct its payments first.')
+            : `<button class="btn btn-text fix" type="button" data-fix="${esc(e.id)}">Correct entry<span class="sr">, ${pay ? `payment of ${money(e.amount)}` : entryName(c, e)}, ${shortDay(e.date)}</span></button>`;
+        }
+      }
+      return `<li class="act ${pay ? 'pay' : ''} ${rev ? 'rev' : ''} ${undone ? 'void' : ''}"><span class="dot">${icon(rev ? 'undo' : pay ? 'cash' : 'sale')}</span>
+        <b>${title}</b><span class="num amt"><span>${amt}</span></span>${lines.join('')}
+        <span class="d">${last}</span><span class="d num run">Balance ${money(run)}</span>${action}</li>`;
+    };
+    view.innerHTML = `
+      <a class="back" href="#/book">${icon('back')}Credit book</a>
+      <div class="detail">
+        <section class="account sheet pad" aria-labelledby="who">
+          <div class="person"><h1 id="who">${esc(c.name)}</h1><p class="muted">${c.phone ? esc(c.phone) : 'No phone number'}</p>${tagHtml(a.tags)}</div>
+          <p class="lbl">Current balance</p>
+          <p class="total num">${money(a.balance)}</p>
+          <div class="facts">${a.balance ? `
+            ${a.sums.overdue ? `<p><b class="num">${money(a.sums.overdue)}</b> overdue since ${shortDay(a.next)}</p>` : `<p>Next due ${longDay(a.next)}, ${away(a.next)}</p>`}
+            ${a.sums.overdue && a.sums.soon ? `<p><b class="num">${money(a.sums.soon)}</b> due soon</p>` : ''}` : '<p>Nothing is owed.</p>'}</div>
+          <div class="acts">
+            ${a.balance ? `<button class="btn btn-main" type="button" id="pay">${icon('cash')}Record payment</button>
+            <a class="btn btn-line" href="#/customer/${esc(c.id)}/reminder">${icon('msg')}Write reminder</a>` : ''}
+            <a class="btn ${a.balance ? 'btn-line' : 'btn-main'}" href="#/add?for=${esc(c.id)}">${icon('plus')}Add credit sale</a>
+          </div>
+        </section>
+        <section aria-labelledby="hist">
+          <div class="sec"><h2 id="hist">Sales and payments</h2><p>Newest first</p></div>
+          <ol class="list sheet hist">${rows.map(historyRow).join('')}</ol>
+          ${c.entries.some(e => e.migrated) ? '<p class="small muted" style="margin-top:10px">“Sale matched automatically” means the payment was saved before SikaTab asked which sale it was for. It was matched to the earliest due date, as the older version did.</p>' : ''}
+        </section>
+      </div>`;
+    $('#pay')?.addEventListener('click', () => openPayment(c.id));
+    $$('[data-fix]', view).forEach(b => b.addEventListener('click', () => openFix(c.id, b.dataset.fix)));
+    return c.name;
+  }
+
+  /* Payment dialog. The shopkeeper always chooses the sale, even if there is only one. */
+  let payingId = null, payCorrects = null;
+  const payDialog = $('#payDialog'), payAmount = $('#payAmount'), paySale = $('#paySale');
+  const chosenSale = () => $('input:checked', paySale)?.value || '';
+
+  function openPayment(id, was = null) {
+    payingId = id;
+    payCorrects = was?.id || null;
+    const c = findById(id), a = account(c);
+    $('#payTitle').textContent = was ? 'Enter corrected payment' : 'Record payment';
+    $('#payIntro').textContent = was ? `The ${money(was.amount)} payment from ${c.name} is already reversed. If you cancel, nothing replaces it.` : `${c.name} owes ${money(a.balance)} in total.`;
+    // Keep the earlier choice for a correction, but not one the old version made by itself.
+    const keep = was && !was.migrated ? was.saleId : '';
+    $('#payList').innerHTML = a.unpaid.map(s => `<label class="pick"><input type="radio" name="paySale" value="${esc(s.id)}" ${s.id === keep ? 'checked' : ''}>
+      <span><b>${money(a.left[s.id])} left to pay</b><span>Sale ${saleNo(c, s.id)}: ${esc(s.note || 'no note')}</span><small>Original amount ${money(s.amount)}</small><small>Due ${shortDay(s.due)}${bucket(s.due) === 'overdue' ? ', overdue' : ''}</small></span></label>`).join('');
+    payAmount.value = was ? plain(was.amount) : '';
+    setError(paySale, ''); setError(payAmount, '');
+    payHint();
+    payDialog.showModal();
+    payDialog.scrollTop = 0;
+    ($('input:checked', paySale) || $('input', paySale)).focus();
+  }
+  function checkPayment() {
+    const a = account(findById(payingId)), id = chosenSale(), left = a.left[id];
+    const saleError = !id ? 'Choose the sale this payment is for.' : !left ? 'That sale has nothing left to pay. Choose another.' : '';
+    const r = readAmount(payAmount.value);
+    const amountError = r.error || (!saleError && r.value > left ? `That is more than the ${money(left)} left on this sale. Enter ${money(left)} or less.` : '');
+    return { saleError, amountError, saleId: id, left, value: r.value, rest: left - r.value, owed: a.balance - r.value };
+  }
+  function payHint() {
+    const r = checkPayment();
+    $('#payAfter').textContent = r.saleError || r.amountError ? '' : `After this payment, ${r.rest ? `${money(r.rest)} will be left on this sale` : 'this sale will be paid off'}${r.owed ? ` and ${money(r.owed)} owed in total` : ' and nothing will be owed'}.`;
+    $('#payFull').hidden = !!r.saleError;
+    if (!r.saleError) $('#payFull').textContent = `Pay all of this sale, ${money(r.left)}`;
+  }
+  paySale.addEventListener('change', () => { setError(paySale, ''); payHint(); setError(payAmount, payAmount.value ? checkPayment().amountError : ''); });
+  payAmount.addEventListener('input', () => { payHint(); if (payAmount.hasAttribute('aria-invalid')) setError(payAmount, checkPayment().amountError); });
+  $('#payFull').addEventListener('click', () => { payAmount.value = plain(checkPayment().left); setError(payAmount, ''); payHint(); });
+  $('#payForm').addEventListener('submit', e => {
+    e.preventDefault();
+    const c = findById(payingId);
+    if (!c) { payDialog.close(); return go('#/book'); }
+    const r = checkPayment();
+    setError(paySale, r.saleError); setError(payAmount, r.amountError);
+    if (r.saleError) return $('input', paySale)?.focus();
+    if (r.amountError) return payAmount.focus();
+    append(c, { type: 'payment', amount: r.value, saleId: r.saleId, ...(payCorrects && !replacementOf(payCorrects) && { corrects: payCorrects }) });
+    payDialog.close();
+    render();
+    toast(`${money(r.value)} payment recorded for sale ${saleNo(c, r.saleId)}. ` + (r.owed ? `${c.name} still owes ${money(r.owed)}.` : `${c.name}’s account is settled.`));
+  });
+
+  /* Correction dialog: adds a reversal, then offers a new entry in its place. */
+  let fixing = null;
+  const fixDialog = $('#fixDialog'), fixReason = $('#fixReason');
+
+  function openFix(customerId, entryId) {
+    fixing = { customerId, entryId };
+    const c = findById(customerId), e = c.entries.find(x => x.id === entryId);
+    $('#fixWhat').textContent = e.type === 'sale' ? `${c.name}, ${saleName(c, e.id)}, ${money(e.amount)}` : `${c.name}, payment of ${money(e.amount)} on ${shortDay(e.date)}`;
+    $('#fixReplace').textContent = `Reverse and enter corrected ${e.type}`;
+    fixReason.value = '';
+    setError(fixReason, '');
+    fixDialog.showModal();
+    fixReason.focus();
+  }
+  $$('[data-why]').forEach(b => b.addEventListener('click', () => { fixReason.value = b.dataset.why; setError(fixReason, ''); }));
+  fixReason.addEventListener('input', () => { if (tidy(fixReason.value)) setError(fixReason, ''); });
+  $('#fixForm').addEventListener('submit', ev => {
+    ev.preventDefault();
+    const c = findById(fixing.customerId), e = c?.entries.find(x => x.id === fixing.entryId);
+    if (!e) { fixDialog.close(); return go('#/book'); }
+    const done = reverseEntry(c, e, fixReason.value);
+    setError(fixReason, done.error);
+    if (done.error) return fixReason.focus();
+    fixDialog.close();
+    if (ev.submitter?.value === 'only') {
+      render();
+      toast(`${cap1(entryName(c, e))} reversed. ${c.name} now owes ${money(account(c).balance)}.`);
+    } else if (e.type === 'sale') go(`#/add?corrects=${e.id}`);
+    else { render(); openPayment(c.id, e); }
+  });
+  /* ===== 5. Reminder ===== */
+  function reminderDraft(c, a) {
+    const dates = new Set(c.entries.filter(e => a.left[e.id] && daysUntil(e.due) < 0).map(e => e.due));
+    const when = dates.size > 1 ? `${a.sums.overdue === a.balance ? 'All of it' : `Of this, ${money(a.sums.overdue)}`} is overdue, and the earliest part was due on ${longDay(a.next)}.`
+      : a.sums.overdue === a.balance ? `It was due on ${longDay(a.next)}.`
+      : a.sums.overdue ? `Of this, ${money(a.sums.overdue)} was due on ${longDay(a.next)}.`
+      : `The next payment is due on ${longDay(a.next)}.`;
+    return `Hello ${c.name}, I hope you are well. This is a friendly reminder that your balance at the shop is ${money(a.balance)}. ${when} ${a.sums.overdue ? 'Please let me know when you can pay, and part-payment is welcome.' : 'Part-payment is welcome.'} If you have already paid, please tell me so I can update my book. Thank you.`;
+  }
+
+  function reminder(r) {
+    const c = findById(r.id);
+    if (!c) return missing();
+    const a = account(c);
+    const back = `<a class="back" href="#/customer/${esc(c.id)}">${icon('back')}${esc(c.name)}</a>`;
+    if (!a.balance) {
+      view.innerHTML = `<div class="narrow">${back}<div class="head"><h1>Reminder</h1></div><div class="empty sheet">${icon('check')}<h2>No reminder needed</h2><p>${esc(c.name)} has nothing left to pay.</p></div></div>`;
+      return 'Reminder';
+    }
+    const draft = reminderDraft(c, a);
+    view.innerHTML = `<div class="narrow">${back}
+      <div class="head"><h1>Reminder for ${esc(c.name)}</h1><p>Balance ${money(a.balance)}. ${dueText(a)}.</p></div>
+      <div class="sheet pad" style="display:grid;gap:16px">
+        <div class="f"><label for="msg">Message draft</label>
+          <textarea id="msg" rows="12" aria-describedby="msg-hint msg-err">${esc(draft)}</textarea>
+          <p class="err" id="msg-err"></p>
+          <p class="hint" id="msg-hint">Edit the words to suit you. SikaTab does not send messages. Copy this and send it yourself.</p></div>
+        <div class="acts"><button class="btn btn-main" type="button" id="copy">${icon('copy')}Copy message</button><button class="btn btn-line" type="button" id="redo">Restore first draft</button></div>
+      </div></div>`;
+    const box = $('#msg');
+    box.addEventListener('input', () => setError(box, ''));
+    $('#redo').addEventListener('click', () => { box.value = draft; setError(box, ''); toast('First draft restored.'); });
+    $('#copy').addEventListener('click', async () => {
+      if (!box.value.trim()) { setError(box, 'Write a message before copying.'); return box.focus(); }
+      if (await copyText(box)) toast('Message copied. Paste it into your own messaging app to send.');
+      else { box.focus(); box.select(); toast('Copying was blocked. The message is selected, so copy it by hand.', true); }
+    });
+    return 'Reminder';
+  }
+
+  async function copyText(box) {
+    try { await navigator.clipboard.writeText(box.value); return true; } catch { /* try the older way */ }
+    const had = document.activeElement;
+    box.focus(); box.select();
+    let ok = false;
+    try { ok = document.execCommand('copy'); } catch { /* reported by the caller */ }
+    if (ok) { box.setSelectionRange(0, 0); had?.focus(); }
+    return ok;
+  }
+
+  /* ===== Not found ===== */
+  function missing() {
+    view.innerHTML = `<div class="empty sheet">${icon('find')}<h1 style="margin:8px 0 4px">We can’t find that page</h1><p>The customer may have been removed when the demo was reset.</p><a class="btn btn-main" href="#/book">Open credit book</a></div>`;
+    return 'Not found';
+  }
+
+  /* ===== Reset demo data ===== */
+  const resetDialog = $('#resetDialog');
+  $('#openReset').addEventListener('click', () => { resetDialog.showModal(); $('[data-close]', resetDialog).focus(); });
+  const reset = (data, message) => { state = data; bookSearch = ''; save(state);
+    try { [OLD_KEY, DAMAGED_KEY].forEach(k => localStorage.removeItem(k)); } catch { /* storage is blocked */ }
+    resetDialog.close(); go('#/'); toast(message); };
+  $('#resetSample').addEventListener('click', () => reset(sampleData(), 'Demo reset to the sample data.'));
+  $('#resetEmpty').addEventListener('click', () => reset({ version: 2, customers: [] }, 'The credit book is now empty.'));
+  $$('[data-close]').forEach(b => b.addEventListener('click', () => b.closest('dialog').close()));
+
+  $('#skip').addEventListener('click', e => { e.preventDefault(); view.focus(); });
+  addEventListener('hashchange', () => {
+    $$('dialog[open]').forEach(d => d.close());
+    if (Date.now() - toastAt > 500) $('#toast').innerHTML = ''; // drop messages from the previous page
+    render();
+  });
+  render(false);
+  if (loadNotice) toast(loadNotice);
+})();
+</script>
+</body>
+</html>
